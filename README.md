@@ -1,339 +1,585 @@
 # 🍕 PizzeriaApp
 
-**PizzeriaApp** es una aplicación Android desarrollada con **Kotlin y Jetpack Compose**, cuyo propósito es gestionar el registro de clientes y pedidos de una pizzería mediante una interfaz sencilla e interactiva.
+Aplicación Android desarrollada con **Kotlin, Jetpack Compose y Material 3** para gestionar
+clientes, pedidos y disponibilidad de productos de una pizzería.
 
-El proyecto fue desarrollado como parte de las actividades académicas de la asignatura **Desarrollo de Aplicaciones Móviles I (PMY2201)**.
+Proyecto académico de **Desarrollo App Móviles I (PMY2201) — Duoc UC**, correspondiente a la
+actividad sumativa de la semana 6, «Avanzando hacia Android Studio».
 
-Su implementación permite aplicar conceptos de programación orientada a objetos, modularización con Gradle, gestión de estados y desarrollo de interfaces modernas para Android.
+---
 
 ## 1. Funcionalidades
 
-La aplicación incorpora las siguientes funcionalidades:
+| Pantalla  | Funcionalidades                                                                                           |
+|-----------|-----------------------------------------------------------------------------------------------------------|
+| Inicio    | Resumen dinámico de clientes y pedidos, incluyendo el nombre del último cliente registrado.               |
+| Clientes  | Registro con validaciones y listado dinámico de clientes.                                                 |
+| Productos | Consulta del producto disponible, precio en pesos chilenos y unidades disponibles según el inventario.    |
+| Pedidos   | Registro de pedidos asociados a clientes existentes e historial ordenado del más reciente al más antiguo. |
 
-### Gestión de clientes
+La aplicación actualiza automáticamente el resumen, los listados y la disponibilidad de productos
+después de cada registro exitoso.
 
-- Registro de clientes mediante un formulario.
-- Validación de nombres y apellidos.
-- Compatibilidad con caracteres Unicode, incluyendo tildes y la letra ñ.
-- Validación de números telefónicos móviles chilenos.
-- Validación del formato de correo electrónico.
-- Verificación de correos electrónicos duplicados.
-- Actualización automática del resumen de clientes.
+Los pedidos inválidos son rechazados sin modificar las existencias del inventario.
 
-### Gestión de pedidos
+### Mejoras implementadas durante la semana 6
 
-- Registro de pedidos asociados a clientes existentes.
-- Identificación del cliente mediante su correo electrónico.
-- Validación de cantidades ingresadas.
-- Creación automática de pedidos.
-- Verificación de disponibilidad de ingredientes.
-- Descuento de existencias al registrar pedidos válidos.
-- Rechazo de pedidos cuando el inventario es insuficiente.
-
-### Resumen dinámico
-
-La pantalla principal muestra:
-
-- Cantidad total de clientes registrados.
-- Cantidad total de pedidos realizados.
-- Nombre del último cliente registrado.
-
-La información se actualiza automáticamente después de cada operación exitosa.
-
-### Notificaciones y validaciones
-
-- Confirmaciones mediante componentes Snackbar de Material 3.
-- Desaparición automática de las confirmaciones después de 3,5 segundos.
-- Mensajes de error para entradas inválidas.
-- Teclados adaptados al tipo de información solicitada.
+- Animaciones Fade In y Fade Out mediante `AnimatedVisibility`.
+- Menú interactivo mediante `DropdownMenu`.
+- Íconos representativos para las opciones de navegación.
+- Indicadores de progreso mediante `CircularProgressIndicator`.
+- Mensajes de carga personalizados según la pantalla seleccionada.
+- Coordinación secuencial entre animaciones, carga de datos y presentación del contenido.
+- Indicador de progreso centrado durante la carga.
+- Catálogo dinámico de productos.
+- Listado dinámico de clientes.
+- Historial dinámico de pedidos.
+- Conservación del estado de los formularios durante la navegación.
+- Flecha de retroceso integrada en la barra superior.
+- Gestión del retroceso nativo de Android mediante `BackHandler`.
+- Confirmaciones temporales mediante `Snackbar`.
+- Mensajes de error asociados a las validaciones de los formularios.
 
 ---
 
 ## 2. Tecnologías utilizadas
 
-| Tecnología | Aplicación en el proyecto |
-|---|---|
-| Kotlin | Lenguaje principal de programación. |
-| Android SDK | Desarrollo y ejecución de la aplicación Android. |
-| Jetpack Compose | Construcción declarativa de la interfaz gráfica. |
-| Material 3 | Componentes visuales y experiencia de usuario. |
-| ViewModel | Gestión del estado y coordinación de la lógica de presentación. |
-| LiveData | Observación y actualización dinámica del resumen. |
-| Kotlin Coroutines | Ejecución de temporizadores sin bloquear la interfaz. |
-| Gradle | Gestión de dependencias y configuración modular. |
-| Android Studio | Entorno de desarrollo y ejecución. |
+| Tecnología        | Aplicación                                            |
+|-------------------|-------------------------------------------------------|
+| Kotlin            | Lenguaje principal de programación.                   |
+| Jetpack Compose   | Desarrollo declarativo de la interfaz gráfica.        |
+| Material 3        | Componentes visuales y diseño de la interfaz.         |
+| Compose Animation | Implementación de animaciones y transiciones.         |
+| ViewModel         | Gestión del estado y separación de responsabilidades. |
+| LiveData          | Observación reactiva de los datos.                    |
+| Kotlin Coroutines | Gestión de operaciones asíncronas y temporizadores.   |
+| Gradle            | Compilación, dependencias y modularización.           |
+| Android Studio    | Entorno integrado de desarrollo.                      |
+| Android SDK       | Herramientas de desarrollo para Android.              |
+| ADB               | Instalación y comunicación con dispositivos físicos.  |
+| Git y GitHub      | Control de versiones y alojamiento del repositorio.   |
 
 ---
 
 ## 3. Arquitectura del proyecto
 
-PizzeriaApp utiliza una estructura multimódulo organizada mediante Gradle.
+El proyecto utiliza una arquitectura modular que permite separar las responsabilidades de
+presentación, lógica de negocio y validación de datos.
 
-### Módulos principales
+### Estructura general
 
-**`app`**
+```text
+PizzeriaApp/
+├── app/
+├── ui/
+├── data/
+├── utils/
+├── gradle/
+├── evidencias/
+├── build.gradle.kts
+├── settings.gradle.kts
+├── gradlew
+├── gradlew.bat
+└── README.md
+```
 
-Módulo principal de la aplicación Android.
+### Responsabilidades de los módulos
 
-Contiene el punto de entrada de la aplicación y la configuración necesaria para su ejecución.
+| Módulo | Responsabilidad                                                                     |
+|--------|-------------------------------------------------------------------------------------|
+| app    | Punto de entrada, configuración y ejecución de la aplicación Android.               |
+| ui     | Interfaz gráfica, navegación, animaciones y gestión del estado de presentación.     |
+| data   | Modelos del dominio, reglas de negocio, registro de clientes, pedidos e inventario. |
+| utils  | Funciones reutilizables de validación de datos.                                     |
 
-**`ui`**
-
-Módulo encargado de la interfaz y la lógica de presentación.
-
-Incluye:
-
-- `PantallaPrincipal.kt`
-- `PizzeriaViewModel.kt`
-
-Utiliza Jetpack Compose, Material 3, ViewModel y LiveData.
-
-**`data`**
-
-Módulo responsable de la lógica de negocio y la gestión de datos en memoria.
-
-Incluye las clases del dominio, la gestión de clientes, los pedidos y las operaciones relacionadas con el inventario.
-
-Entre sus componentes se encuentra:
-
-- `RegistroPizzeria.kt`
-
-**`utils`**
-
-Módulo que centraliza funciones auxiliares reutilizables.
-
-Incluye:
-
-- `Validaciones.kt`
-
-Este archivo contiene las validaciones utilizadas durante el registro de clientes y pedidos.
-
-### Dependencias entre módulos
-
-La estructura principal de dependencias es:
+### Dependencias principales
 
 ```text
 app
- |
- v
- ui
- |
- v
+ │
+ ▼
+ui
+ │
+ ▼
 data
- |
- v
+ │
+ ▼
 utils
 ```
 
-Actualmente, `app` también mantiene una dependencia directa con `data` para conservar compatibilidad con componentes de demostración desarrollados durante etapas anteriores.
+El módulo `app` también conserva una dependencia directa hacia `data` para las demostraciones
+desarrolladas durante etapas anteriores del proyecto.
 
-La modularización permite distribuir responsabilidades y facilitar el mantenimiento y la evolución del proyecto.
+### Componentes principales de la interfaz
+
+| Archivo              | Responsabilidad                                             |
+|----------------------|-------------------------------------------------------------|
+| MainActivity.kt      | Punto de entrada de la aplicación.                          |
+| PantallaPrincipal.kt | Coordinación de pantallas, navegación, carga y animaciones. |
+| Pantalla.kt          | Enumeración de las pantallas disponibles.                   |
+| BarraNavegacion.kt   | Barra superior, menú desplegable y botón de retroceso.      |
+| PantallaInicio.kt    | Presentación del resumen dinámico.                          |
+| PantallaClientes.kt  | Registro y consulta de clientes.                            |
+| PantallaProductos.kt | Consulta de productos y disponibilidad.                     |
+| PantallaPedidos.kt   | Registro e historial de pedidos.                            |
+| IndicadorCarga.kt    | Componente reutilizable de progreso.                        |
+| PizzeriaViewModel.kt | Gestión y actualización de los estados observables.         |
+
+### Flujo de información
+
+```text
+Interacción del usuario
+          │
+          ▼
+Interfaz Jetpack Compose
+          │
+          ▼
+PizzeriaViewModel
+          │
+          ▼
+RegistroPizzeria
+          │
+          ▼
+Reglas de negocio y validaciones
+          │
+          ▼
+Actualización de LiveData
+          │
+          ▼
+Recomposición de la interfaz
+```
 
 ---
 
-## 4. Requisitos para ejecutar la aplicación
+## 4. Animaciones y navegación
 
-Para trabajar con el código fuente se necesita:
+### Animaciones Fade In y Fade Out
+
+La aplicación utiliza `AnimatedVisibility` de Jetpack Compose para controlar la aparición y
+desaparición del contenido de las pantallas.
+
+| Animación | Duración |
+|-----------|---------:|
+| Fade In   |   300 ms |
+| Fade Out  |   250 ms |
+
+Las animaciones se integran con la navegación y los estados de carga para proporcionar transiciones
+visuales consistentes.
+
+### Menú interactivo
+
+La barra superior incorpora un menú desplegable mediante `DropdownMenu`, permitiendo acceder a las
+siguientes secciones:
+
+- Inicio.
+- Clientes.
+- Productos.
+- Pedidos.
+
+Cada opción dispone de un ícono representativo que facilita su identificación.
+
+### Navegación de retroceso
+
+La aplicación permite regresar a la pantalla de inicio mediante:
+
+- La opción Inicio del menú desplegable.
+- La flecha de retroceso ubicada en la barra superior.
+- La acción de retroceso nativa del sistema operativo Android.
+
+Estos mecanismos reutilizan la misma lógica de navegación, manteniendo la consistencia de las
+animaciones y los estados de carga.
+
+---
+
+## 5. Indicadores de progreso
+
+Se implementó un componente reutilizable denominado `IndicadorCarga`, basado en
+`CircularProgressIndicator` de Jetpack Compose.
+
+Este componente presenta mensajes contextuales según la sección seleccionada.
+
+| Pantalla  | Mensaje de carga      |
+|-----------|-----------------------|
+| Inicio    | Generando resumen...  |
+| Clientes  | Cargando clientes...  |
+| Productos | Cargando productos... |
+| Pedidos   | Cargando pedidos...   |
+
+### Coordinación entre animaciones y carga
+
+La navegación, las animaciones y la carga de datos se coordinan mediante una corrutina ejecutada
+desde `LaunchedEffect`.
+
+La secuencia de navegación se desarrolla de la siguiente manera:
+
+```text
+Selección de una pantalla
+          │
+          ▼
+Fade Out de la pantalla anterior
+          │
+          ▼
+Finalización de la animación
+          │
+          ▼
+Actualización de la pantalla seleccionada
+          │
+          ▼
+Indicador de progreso centrado
+          │
+          ▼
+Recuperación de datos
+          │
+          ▼
+Actualización de LiveData
+          │
+          ▼
+Desaparición del indicador
+          │
+          ▼
+Fade In del nuevo contenido
+```
+
+Durante la carga, el contenido de la pantalla permanece oculto, evitando mostrar simultáneamente la
+información y el indicador de progreso.
+
+La barra superior permanece disponible, permitiendo navegar hacia otra sección incluso durante una
+operación de carga.
+
+Cuando se selecciona un nuevo destino, la operación anterior puede cancelarse para iniciar la carga
+correspondiente a la nueva pantalla.
+
+### Gestión de operaciones asíncronas
+
+Las operaciones utilizan Kotlin Coroutines para evitar bloquear el hilo principal de la aplicación.
+
+Se incorpora una suspensión de un segundo mediante `delay()` con fines demostrativos, permitiendo
+visualizar claramente los indicadores de progreso.
+
+Una vez finalizada la suspensión, se consulta la información real almacenada en el módulo `data` y
+se actualizan los estados observables del ViewModel.
+
+La aplicación no utiliza actualmente una base de datos ni servicios remotos. La latencia incorporada
+tiene un propósito exclusivamente académico y demostrativo.
+
+---
+
+## 6. Gestión del estado
+
+La aplicación utiliza `ViewModel`, `LiveData` y los mecanismos de estado de Jetpack Compose para
+mantener sincronizada la información presentada al usuario.
+
+Los principales estados observables corresponden a:
+
+- Resumen de la pizzería.
+- Clientes registrados.
+- Productos disponibles.
+- Historial de pedidos.
+
+Los formularios utilizan `rememberSaveable` y `SaveableStateProvider` para conservar los datos
+ingresados durante los cambios de pantalla.
+
+Esto permite abandonar temporalmente un formulario y regresar posteriormente sin perder la
+información introducida durante la navegación.
+
+---
+
+## 7. Reglas de negocio y validaciones
+
+### Registro de clientes
+
+| Campo              | Validación                                                            |
+|--------------------|-----------------------------------------------------------------------|
+| Nombre             | Debe contener al menos dos palabras y caracteres válidos.             |
+| Contacto           | Debe corresponder a un formato admitido de teléfono móvil chileno.    |
+| Dirección          | Campo obligatorio.                                                    |
+| Correo electrónico | Debe presentar un formato válido.                                     |
+| Duplicidad         | No se permite registrar clientes con correos electrónicos duplicados. |
+
+La validación de nombres admite caracteres propios del idioma español, incluyendo tildes y la letra
+ñ.
+
+### Registro de pedidos
+
+| Regla             | Descripción                                                    |
+|-------------------|----------------------------------------------------------------|
+| Cliente existente | El correo ingresado debe corresponder a un cliente registrado. |
+| Cantidad válida   | Debe ser un número entero mayor que cero.                      |
+| Cantidad máxima   | Se permiten hasta diez pizzas por pedido.                      |
+| Disponibilidad    | Debe existir inventario suficiente para completar el pedido.   |
+| Integridad        | Los pedidos rechazados no modifican el inventario.             |
+
+### Producto disponible
+
+| Producto                      | Precio unitario |
+|-------------------------------|----------------:|
+| Pepperoni con bordes de queso |     $10.000 CLP |
+
+### Inventario inicial
+
+| Ingrediente     | Unidades disponibles |
+|-----------------|---------------------:|
+| Masa            |                   10 |
+| Salsa de tomate |                   10 |
+| Queso           |                   20 |
+| Pepperoni       |                   10 |
+
+Cada pizza requiere:
+
+- Una unidad de masa.
+- Una unidad de salsa de tomate.
+- Dos unidades de queso.
+- Una unidad de pepperoni.
+
+El inventario inicial permite preparar un máximo de diez pizzas.
+
+La disponibilidad se actualiza automáticamente después de cada pedido registrado correctamente.
+
+---
+
+## 8. Requisitos de ejecución
+
+Para ejecutar el proyecto se requiere:
 
 - Android Studio.
-- Android SDK.
-- Un emulador Android o dispositivo físico compatible.
-- Conexión a Internet para descargar las dependencias durante la configuración inicial.
+- Android SDK correctamente configurado.
+- Android 6.0 (API 23) o posterior.
+- Un dispositivo virtual Android o un dispositivo físico compatible.
+- Conexión a Internet para la descarga inicial de dependencias.
 
-La aplicación tiene configurada una versión mínima de Android correspondiente a **API 23 (Android 6.0)**.
-
----
-
-## 5. Instalación y ejecución
-
-### Paso 1. Obtener el proyecto
-
-Clonar el repositorio:
+### Clonar el repositorio
 
 ```bash
 git clone https://github.com/PanshoOw/pizzeria-app-android.git
 ```
 
-También es posible descargar el proyecto como archivo ZIP desde GitHub.
+También es posible descargar el repositorio como archivo ZIP y extraer su contenido.
 
-### Paso 2. Abrir en Android Studio
+### Ejecutar desde Android Studio
 
-1. Iniciar Android Studio.
-2. Seleccionar **Open**.
-3. Buscar la carpeta `PizzeriaApp`.
-4. Abrir el proyecto.
-5. Esperar a que Gradle sincronice las dependencias.
+1. Abrir Android Studio.
+2. Seleccionar la opción Open.
+3. Abrir la carpeta raíz del proyecto.
+4. Esperar la sincronización de Gradle.
+5. Seleccionar la configuración de ejecución `app`.
+6. Seleccionar un emulador o dispositivo Android compatible.
+7. Presionar Run.
 
-### Paso 3. Seleccionar un dispositivo
+### Compilar desde PowerShell
 
-Se puede utilizar un emulador Android configurado mediante el administrador de dispositivos de Android Studio o un dispositivo físico compatible.
-
-Durante el desarrollo se realizaron pruebas utilizando un emulador Pixel 4.
-
-### Paso 4. Ejecutar
-
-Seleccionar el módulo `app` y presionar **Run**.
-
-También es posible compilar la aplicación desde la terminal de Windows:
+Desde la raíz del proyecto:
 
 ```powershell
 .\gradlew.bat :app:assembleDebug
 ```
 
-Una compilación correcta debería finalizar con el mensaje:
+El resultado esperado de una compilación exitosa es:
 
 ```text
 BUILD SUCCESSFUL
 ```
 
----
+El archivo APK se genera en:
 
-## 6. Guía de uso
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
 
-### 6.1. Registrar un cliente
+### Instalar en un dispositivo físico mediante ADB
 
-Al iniciar PizzeriaApp, se presenta una pantalla con el resumen de la pizzería y los formularios disponibles.
+Con el dispositivo conectado y autorizado para la depuración USB:
 
-Para registrar un cliente:
+```powershell
+adb devices -l
+```
 
-1. Ubicar la sección **Registrar cliente**.
-2. Introducir el nombre completo.
-3. Ingresar un número telefónico móvil chileno.
-4. Escribir la dirección del cliente.
-5. Ingresar un correo electrónico válido.
-6. Presionar **Registrar cliente**.
+Posteriormente:
 
-Si los datos son correctos, aparecerá una confirmación temporal.
+```powershell
+adb -s <identificador-del-dispositivo> install -r .\app\build\outputs\apk\debug\app-debug.apk
+```
 
-El resumen de la aplicación se actualizará automáticamente.
+El identificador debe reemplazarse por el correspondiente al dispositivo físico.
 
-**Consideraciones:**
+Para ejecutar estos comandos, ADB debe encontrarse disponible en el PATH del sistema o invocarse
+mediante su ruta completa.
 
-- Se debe ingresar al menos un nombre y un apellido.
-- Se aceptan nombres con tildes y otros caracteres Unicode válidos.
-- Los números telefónicos deben cumplir con el formato móvil chileno admitido.
-- No se permite registrar dos clientes con el mismo correo electrónico, independientemente de las diferencias entre mayúsculas y minúsculas.
+Algunos fabricantes requieren habilitar adicionalmente la instalación de aplicaciones mediante USB.
 
-### 6.2. Registrar un pedido
-
-Para registrar un pedido:
-
-1. Ubicar la sección **Registrar pedido**.
-2. Introducir el correo electrónico de un cliente registrado.
-3. Especificar la cantidad de pizzas solicitadas.
-4. Presionar **Registrar pedido**.
-
-El sistema comprobará:
-
-- Que el cliente exista.
-- Que la cantidad ingresada sea válida.
-- Que el pedido no supere el máximo permitido.
-- Que existan ingredientes suficientes para prepararlo.
-
-Si todas las comprobaciones son satisfactorias, el pedido será registrado y aparecerá una confirmación temporal.
-
-El contador de pedidos aumentará automáticamente.
-
-**Importante:** en esta versión, los pedidos se generan utilizando un producto de pizza predefinido. Todavía no existe un catálogo interactivo para seleccionar distintos productos.
-
-### 6.3. Consultar el resumen
-
-La sección **Resumen de la pizzería** muestra información actualizada sobre los registros realizados durante la sesión.
-
-No es necesario actualizar manualmente la pantalla para consultar los nuevos valores.
-
-### 6.4. Interpretar los mensajes
-
-La aplicación utiliza dos tipos de mensajes:
-
-**Confirmaciones**
-
-Indican que una operación se completó correctamente.
-
-Se muestran mediante un Snackbar y desaparecen automáticamente después de 3,5 segundos.
-
-**Errores**
-
-Informan sobre datos incorrectos o situaciones que impiden completar una operación.
-
-Permanecen visibles junto al formulario correspondiente para facilitar su corrección.
+Una vez instalada la aplicación, es posible desactivar los permisos de desarrollo y desconectar el
+dispositivo sin afectar su funcionamiento.
 
 ---
 
-## 7. Validaciones implementadas
+## 9. Guía de uso
 
-| Campo u operación | Validación |
-|---|---|
-| Nombre completo | Obligatorio, mínimo dos palabras y caracteres permitidos. |
-| Teléfono | Formato de número móvil chileno. |
-| Dirección | Campo obligatorio. |
-| Correo electrónico | Formato válido y ausencia de duplicados. |
-| Cliente del pedido | Debe existir previamente. |
-| Cantidad de pizzas | Debe ser un número entero mayor que cero. |
-| Límite por pedido | Máximo de 10 pizzas. |
-| Inventario | Disponibilidad suficiente de ingredientes. |
+### Registrar un cliente
 
-Las validaciones permiten prevenir registros incorrectos y mantener la coherencia de las operaciones realizadas.
+1. Abrir el menú desplegable.
+2. Seleccionar Clientes.
+3. Introducir el nombre completo.
+4. Introducir el número de contacto.
+5. Introducir la dirección.
+6. Introducir el correo electrónico.
+7. Presionar Registrar cliente.
+
+Si los datos son válidos, se mostrará una confirmación y el cliente aparecerá automáticamente en el
+listado.
+
+### Registrar un pedido
+
+1. Abrir el menú desplegable.
+2. Seleccionar Pedidos.
+3. Introducir el correo electrónico de un cliente registrado.
+4. Introducir la cantidad de pizzas.
+5. Presionar Registrar pedido.
+
+Si existe disponibilidad suficiente, el pedido será registrado y aparecerá en el historial.
+
+### Consultar productos
+
+1. Abrir el menú desplegable.
+2. Seleccionar Productos.
+3. Consultar el nombre, precio y disponibilidad del producto.
+
+La disponibilidad refleja los pedidos registrados durante la ejecución de la aplicación.
+
+### Consultar el resumen
+
+Seleccionar Inicio desde el menú o utilizar alguno de los mecanismos de retroceso disponibles.
+
+El resumen muestra:
+
+- Total de clientes registrados.
+- Total de pedidos registrados.
+- Nombre del último cliente registrado.
 
 ---
 
-## 8. Limitaciones actuales
+## 10. Pruebas funcionales
 
-PizzeriaApp es un proyecto académico en desarrollo.
+Durante el desarrollo se realizaron comprobaciones funcionales mediante un dispositivo virtual
+Android y un dispositivo físico.
 
-Por esta razón, existen funcionalidades que todavía no se encuentran implementadas:
+### Entornos utilizados
 
-- Persistencia permanente de clientes y pedidos.
-- Conexión con una base de datos.
+| Dispositivo       | Tipo                        |
+|-------------------|-----------------------------|
+| Pixel 4           | Emulador Android.           |
+| Xiaomi 25098RA98G | Dispositivo físico Android. |
+
+La aplicación fue compilada e instalada correctamente en el dispositivo físico mediante ADB.
+
+La versión actualizada, que incorpora la presentación secuencial de los indicadores de progreso y
+las animaciones, fue instalada y probada también en el dispositivo físico.
+
+### Escenarios de validación
+
+| Categoría   | Aspectos evaluados                                              |
+|-------------|-----------------------------------------------------------------|
+| Animaciones | Aparición inicial y transiciones Fade In/Out.                   |
+| Navegación  | Menú desplegable, íconos y cambios de pantalla.                 |
+| Progreso    | Aparición, contextualización y desaparición de los indicadores. |
+| Integración | Coordinación entre navegación, animaciones y carga de datos.    |
+| Clientes    | Registro, validaciones y listado dinámico.                      |
+| Pedidos     | Registro, validaciones e historial dinámico.                    |
+| Inventario  | Actualización de existencias y rechazo de pedidos inválidos.    |
+| Estado      | Conservación de los formularios y consistencia de los datos.    |
+| Retroceso   | Flecha de navegación y acción nativa de Android.                |
+| Usabilidad  | Distribución visual, interacción táctil y fluidez general.      |
+
+---
+
+## 11. Evidencias académicas
+
+Las evidencias del desarrollo se organizan dentro del directorio `evidencias`.
+
+```text
+evidencias/
+├── semana-4/
+├── semana-5/
+└── semana-6/
+```
+
+La documentación de la semana 6 incluirá los resultados de las pruebas funcionales y las evidencias
+del funcionamiento de las características implementadas.
+
+El formato definitivo de las evidencias se ajustará a las instrucciones de la evaluación y a las
+indicaciones del docente.
+
+---
+
+## 12. Limitaciones actuales
+
+El proyecto corresponde a una aplicación académica de alcance definido.
+
+Actualmente presenta las siguientes limitaciones:
+
+- Los datos se almacenan en memoria.
+- No existe persistencia permanente de clientes, pedidos o inventario.
+- Los registros pueden perderse al finalizar el proceso de la aplicación.
+- El catálogo contiene un producto predefinido.
+- No se implementan operaciones de edición o eliminación de registros.
+- No existe autenticación de usuarios.
+- No se integra una plataforma de pagos.
+- No existe seguimiento real de entregas.
+- No se utilizan servicios externos ni bases de datos remotas.
+
+Estas limitaciones corresponden al alcance actual del proyecto y permiten concentrar el desarrollo
+en los resultados de aprendizaje establecidos.
+
+---
+
+## 13. Posibles mejoras futuras
+
+- Persistencia local mediante Room.
+- Incorporación de múltiples productos.
+- Selección y personalización de pizzas.
+- Edición y eliminación de clientes.
+- Gestión avanzada del estado de los pedidos.
 - Autenticación de usuarios.
-- Selección interactiva de diferentes pizzas.
-- Procesamiento de pagos.
-- Seguimiento real de entregas.
-- Sincronización con servicios externos.
+- Integración con servicios externos.
+- Implementación de pruebas automatizadas.
+- Ampliación de las funcionalidades administrativas.
 
-**Los datos y el inventario se mantienen en memoria durante la ejecución del proceso de la aplicación.**
-
-Si el proceso de la aplicación finaliza, los registros realizados pueden perderse y el inventario vuelve a su estado inicial cuando se crea una nueva instancia del sistema de registro.
+Estas mejoras no forman parte de los requisitos obligatorios de la evaluación de la semana 6.
 
 ---
 
-## 9. Posibles mejoras futuras
+## 14. Propósito académico
 
-Entre las posibles extensiones del proyecto se encuentran:
+El proyecto permite aplicar e integrar conocimientos relacionados con:
 
-- Incorporar persistencia local mediante Room.
-- Implementar operaciones de consulta mediante Coroutines.
-- Permitir seleccionar diferentes productos.
-- Incorporar un carrito de compras.
-- Mostrar el historial de pedidos.
-- Permitir consultar el inventario disponible.
-- Implementar pruebas automatizadas.
-- Mejorar la navegación entre pantallas.
-
-Estas funcionalidades no forman parte de la versión actual.
-
----
-
-## 10. Propósito académico
-
-El proyecto permite demostrar conocimientos relacionados con:
-
-- Programación orientada a objetos en Kotlin.
-- Desarrollo de aplicaciones Android.
-- Arquitectura modular mediante Gradle.
+- Programación orientada a objetos.
+- Programación en Kotlin.
+- Modularización de aplicaciones.
 - Separación de responsabilidades.
-- Desarrollo de interfaces con Jetpack Compose.
-- Gestión del estado con ViewModel.
-- Observación de datos mediante LiveData.
-- Programación asíncrona con Kotlin Coroutines.
-- Validación de datos y control básico de operaciones.
+- Validación de datos.
+- Gestión del estado.
+- Programación asíncrona.
+- Desarrollo de interfaces declarativas.
+- Animaciones y transiciones.
+- Navegación interactiva.
+- Experiencia de usuario.
+- Pruebas funcionales.
+- Control de versiones.
+
+Durante la semana 6, el desarrollo se centra especialmente en la integración de animaciones, menús
+interactivos y notificaciones de progreso para mejorar la experiencia de usuario mediante Jetpack
+Compose.
 
 ---
 
-## 11. Repositorio
+## 15. Repositorio
 
-Código fuente disponible en:
+**GitHub:** https://github.com/PanshoOw/pizzeria-app-android
 
-**https://github.com/PanshoOw/pizzeria-app-android**
+**Asignatura:** Desarrollo App Móviles I (PMY2201).
+
+**Institución:** Duoc UC.
+
+**Actividad:** Semana 6 — Avanzando hacia Android Studio.
+
+---
 
 Proyecto desarrollado con fines educativos.

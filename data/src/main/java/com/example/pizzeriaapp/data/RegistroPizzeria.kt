@@ -1,13 +1,13 @@
 package com.example.pizzeriaapp.data
 
+import com.example.pizzeriaapp.logic.verificarYActualizarInventario
 import com.example.pizzeriaapp.model.Cliente
 import com.example.pizzeriaapp.model.Pedido
-import com.example.pizzeriaapp.utils.validarNombreCliente
+import com.example.pizzeriaapp.model.Producto
+import com.example.pizzeriaapp.utils.validarCantidad
 import com.example.pizzeriaapp.utils.validarContacto
 import com.example.pizzeriaapp.utils.validarCorreo
-import com.example.pizzeriaapp.utils.validarCantidad
-import com.example.pizzeriaapp.model.Producto
-import com.example.pizzeriaapp.logic.verificarYActualizarInventario
+import com.example.pizzeriaapp.utils.validarNombreCliente
 
 // =====================================
 // RESUMEN DE LA PIZZERÍA
@@ -17,6 +17,16 @@ data class ResumenPizzeria(
     val totalClientes: Int,
     val totalPedidos: Int,
     val ultimoCliente: String
+)
+
+// =====================================
+// INFORMACIÓN DE PRODUCTOS DISPONIBLES
+// =====================================
+
+data class ProductoDisponible(
+    val nombre: String,
+    val precio: Int,
+    val unidadesDisponibles: Int
 )
 
 // =====================================
@@ -34,6 +44,21 @@ class RegistroPizzeria {
         "Salsa de tomate" to 10,
         "Queso" to 20,
         "Pepperoni" to 10
+    )
+
+    // =====================================
+    // CATÁLOGO DE PRODUCTOS
+    // =====================================
+
+    private val nombrePizza = "Pepperoni con bordes de queso"
+
+    private val precioPizza = 10000
+
+    private val ingredientesPizza = mapOf(
+        "Masa" to 1,
+        "Salsa de tomate" to 1,
+        "Queso" to 2,
+        "Pepperoni" to 1
     )
 
     // Registrar un nuevo cliente
@@ -102,14 +127,9 @@ class RegistroPizzeria {
 
         // Producto disponible en esta demostración.
         val pizza = Producto(
-            nombre = "Pepperoni con bordes de queso",
-            precio = 10000,
-            ingredientes = mapOf(
-                "Masa" to 1,
-                "Salsa de tomate" to 1,
-                "Queso" to 2,
-                "Pepperoni" to 1
-            )
+            nombre = nombrePizza,
+            precio = precioPizza,
+            ingredientes = ingredientesPizza
         )
 
         // Generar el siguiente identificador.
@@ -176,5 +196,31 @@ class RegistroPizzeria {
 
     fun obtenerPedidos(): List<Pedido> {
         return pedidos.toList()
+    }
+
+    // =====================================
+    // CONSULTAR PRODUCTOS DISPONIBLES
+    // =====================================
+
+    fun obtenerProductos(): List<ProductoDisponible> {
+
+        // Calcular cuántas pizzas permite preparar cada ingrediente.
+        val unidadesDisponibles = ingredientesPizza.minOfOrNull {
+                (ingrediente, cantidadRequerida) ->
+
+            val stockDisponible = inventario[ingrediente] ?: 0
+
+            stockDisponible / cantidadRequerida
+
+        } ?: 0
+
+        // Devolver la información actualizada del catálogo.
+        return listOf(
+            ProductoDisponible(
+                nombre = nombrePizza,
+                precio = precioPizza,
+                unidadesDisponibles = unidadesDisponibles
+            )
+        )
     }
 }

@@ -49,4 +49,7 @@ dependencies {
     // Operaciones asíncronas
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.compose.runtime.livedata)
+    implementation(libs.androidx.compose.material.icons.core)
+    implementation(libs.androidx.compose.animation)
+    implementation(libs.androidx.activity.compose)
 }

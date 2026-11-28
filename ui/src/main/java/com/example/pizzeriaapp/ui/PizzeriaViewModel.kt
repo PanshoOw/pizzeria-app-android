@@ -4,8 +4,12 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
+
 import com.example.pizzeriaapp.data.RegistroPizzeria
 import com.example.pizzeriaapp.data.ResumenPizzeria
+import com.example.pizzeriaapp.data.ProductoDisponible
 import com.example.pizzeriaapp.model.Cliente
 import com.example.pizzeriaapp.model.Pedido
 
@@ -54,21 +58,6 @@ class PizzeriaViewModel : ViewModel() {
     }
 
     // =====================================
-    // REGISTRAR PEDIDOS
-    // =====================================
-
-    fun registrarPedido(pedido: Pedido): String? {
-
-        val resultado = registroPizzeria.registrarPedido(pedido)
-
-        if (resultado == null) {
-            actualizarResumen()
-        }
-
-        return resultado
-    }
-
-    // =====================================
     // REGISTRAR PEDIDO DESDE LA INTERFAZ
     // =====================================
 
@@ -90,12 +79,16 @@ class PizzeriaViewModel : ViewModel() {
     }
 
     // =====================================
-    // CONSULTAR CLIENTES
+    // CARGA ASÍNCRONA DE DATOS
     // =====================================
 
-    fun obtenerClientes(): List<Cliente> {
+    suspend fun cargarDatos() {
 
-        return registroPizzeria.obtenerClientes()
+        // Simular la latencia de una fuente de datos.
+        delay(1000.milliseconds)
+
+        // Recuperar la información actualizada.
+        actualizarResumen()
     }
 
     // =====================================
@@ -105,5 +98,41 @@ class PizzeriaViewModel : ViewModel() {
     private fun actualizarResumen() {
 
         _resumen.value = registroPizzeria.obtenerResumen()
+
+        _productos.value = registroPizzeria.obtenerProductos()
+
+        _clientes.value = registroPizzeria.obtenerClientes()
+
+        _pedidos.value = registroPizzeria.obtenerPedidos()
     }
+
+    // =====================================
+    // ESTADO DEL CATÁLOGO DE PRODUCTOS
+    // =====================================
+
+    private val _productos = MutableLiveData(
+        registroPizzeria.obtenerProductos()
+    )
+
+    val productos: LiveData<List<ProductoDisponible>> = _productos
+
+    // =====================================
+    // ESTADO DEL LISTADO DE CLIENTES
+    // =====================================
+
+    private val _clientes = MutableLiveData(
+        registroPizzeria.obtenerClientes()
+    )
+
+    val clientes: LiveData<List<Cliente>> = _clientes
+
+    // =====================================
+    // ESTADO DEL HISTORIAL DE PEDIDOS
+    // =====================================
+
+    private val _pedidos = MutableLiveData(
+        registroPizzeria.obtenerPedidos()
+    )
+
+    val pedidos: LiveData<List<Pedido>> = _pedidos
 }

@@ -1,9 +1,9 @@
 package com.example.pizzeriaapp.data
 
-import com.example.pizzeriaapp.logic.verificarYActualizarInventario
+import com.example.pizzeriaapp.logic.CatalogoPizzeria
+import com.example.pizzeriaapp.logic.InventarioPizzeria
 import com.example.pizzeriaapp.model.Cliente
 import com.example.pizzeriaapp.model.Pedido
-import com.example.pizzeriaapp.model.Producto
 import com.example.pizzeriaapp.utils.validarCantidad
 import com.example.pizzeriaapp.utils.validarContacto
 import com.example.pizzeriaapp.utils.validarCorreo
@@ -38,30 +38,12 @@ class RegistroPizzeria {
     private val clientes = mutableListOf<Cliente>()
     private val pedidos = mutableListOf<Pedido>()
 
-    // Inventario compartido por los pedidos registrados.
-    private val inventario = mutableMapOf(
-        "Masa" to 10,
-        "Salsa de tomate" to 10,
-        "Queso" to 20,
-        "Pepperoni" to 10
-    )
+    private val inventario = InventarioPizzeria()
 
     // =====================================
-    // CATÁLOGO DE PRODUCTOS
+    // REGISTRO DE CLIENTES
     // =====================================
 
-    private val nombrePizza = "Pepperoni con bordes de queso"
-
-    private val precioPizza = 10000
-
-    private val ingredientesPizza = mapOf(
-        "Masa" to 1,
-        "Salsa de tomate" to 1,
-        "Queso" to 2,
-        "Pepperoni" to 1
-    )
-
-    // Registrar un nuevo cliente
     fun registrarCliente(cliente: Cliente): String? {
 
         validarNombreCliente(cliente.nombre)?.let {
@@ -80,7 +62,6 @@ class RegistroPizzeria {
             return "La dirección del cliente es obligatoria."
         }
 
-        // Verificar que el correo electrónico no esté registrado.
         val correoDuplicado = clientes.any {
             it.correo.trim().equals(
                 cliente.correo.trim(),
@@ -101,23 +82,23 @@ class RegistroPizzeria {
         return null
     }
 
-    // Crear un pedido para un cliente registrado.
+    // =====================================
+    // CREACIÓN DE PEDIDOS
+    // =====================================
+
     fun registrarPedido(
         correoCliente: String,
         cantidad: Int
     ): String? {
 
-        // Validar la cantidad solicitada.
         validarCantidad(cantidad)?.let {
             return it
         }
 
-        // Limitar la cantidad para esta demostración.
         if (cantidad > 10) {
             return "Se permiten como máximo 10 pizzas por pedido."
         }
 
-        // Buscar al cliente por su correo electrónico.
         val cliente = clientes.firstOrNull {
             it.correo.equals(
                 correoCliente.trim(),
@@ -125,28 +106,24 @@ class RegistroPizzeria {
             )
         } ?: return "No existe un cliente registrado con ese correo."
 
-        // Producto disponible en esta demostración.
-        val pizza = Producto(
-            nombre = nombrePizza,
-            precio = precioPizza,
-            ingredientes = ingredientesPizza
-        )
+        // Obtener el producto desde el catálogo.
+        val pizza = CatalogoPizzeria.crearPizza()
 
-        // Generar el siguiente identificador.
         val siguienteId = (pedidos.maxOfOrNull { it.id } ?: 0) + 1
 
-        // Crear el pedido con la cantidad solicitada.
         val pedido = Pedido(
             id = siguienteId,
             cliente = cliente,
             productos = List(cantidad) { pizza }
         )
 
-        // Reutilizar la función de registro existente.
         return registrarPedido(pedido)
     }
 
-    // Registrar un nuevo pedido
+    // =====================================
+    // REGISTRO DE PEDIDOS
+    // =====================================
+
     fun registrarPedido(pedido: Pedido): String? {
 
         validarCantidad(pedido.cantidadPizzas)?.let {
@@ -161,24 +138,22 @@ class RegistroPizzeria {
             return "Ya existe un pedido con ese identificador."
         }
 
-        // Verificar y actualizar el inventario.
-        val resultadoInventario = verificarYActualizarInventario(
-            pedido,
-            inventario
-        )
+        // Delegar el procesamiento al inventario.
+        val resultadoInventario = inventario.procesarPedido(pedido)
 
-        // No registrar pedidos que no pudieron confirmarse.
         if (pedido.estado != "En preparación") {
             return resultadoInventario
         }
 
-        // Registrar el pedido confirmado.
         pedidos.add(pedido)
 
         return null
     }
 
-    // Obtener el resumen actualizado
+    // =====================================
+    // CONSULTA DEL RESUMEN
+    // =====================================
+
     fun obtenerResumen(): ResumenPizzeria {
 
         return ResumenPizzeria(
@@ -189,7 +164,10 @@ class RegistroPizzeria {
         )
     }
 
-    // Obtener los registros sin exponer las listas internas
+    // =====================================
+    // CONSULTA DE REGISTROS
+    // =====================================
+
     fun obtenerClientes(): List<Cliente> {
         return clientes.toList()
     }
@@ -199,27 +177,18 @@ class RegistroPizzeria {
     }
 
     // =====================================
-    // CONSULTAR PRODUCTOS DISPONIBLES
+    // CONSULTA DE PRODUCTOS DISPONIBLES
     // =====================================
 
     fun obtenerProductos(): List<ProductoDisponible> {
 
-        // Calcular cuántas pizzas permite preparar cada ingrediente.
-        val unidadesDisponibles = ingredientesPizza.minOfOrNull {
-                (ingrediente, cantidadRequerida) ->
+        val pizza = CatalogoPizzeria.crearPizza()
 
-            val stockDisponible = inventario[ingrediente] ?: 0
-
-            stockDisponible / cantidadRequerida
-
-        } ?: 0
-
-        // Devolver la información actualizada del catálogo.
         return listOf(
             ProductoDisponible(
-                nombre = nombrePizza,
-                precio = precioPizza,
-                unidadesDisponibles = unidadesDisponibles
+                nombre = pizza.nombre,
+                precio = pizza.precio,
+                unidadesDisponibles = inventario.unidadesDisponibles(pizza)
             )
         )
     }

@@ -31,32 +31,71 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.pizzeriaapp.ui.viewmodel.ConsultaViewModel
+import com.example.pizzeriaapp.ui.viewmodel.FormularioCliente
+import com.example.pizzeriaapp.ui.viewmodel.FormularioPedido
+import com.example.pizzeriaapp.ui.viewmodel.MainViewModel
+import com.example.pizzeriaapp.ui.viewmodel.PizzeriaViewModelFactory
+import com.example.pizzeriaapp.ui.viewmodel.RegistroViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun PantallaPrincipal(
-    modifier: Modifier = Modifier,
-    viewModel: PizzeriaViewModel = viewModel()
+    modifier: Modifier = Modifier
 ) {
+
+    // =====================================
+    // FACTORÍA Y VIEWMODELS
+    // =====================================
+
+    val factory = remember {
+        PizzeriaViewModelFactory()
+    }
+
+    val mainViewModel: MainViewModel = viewModel(
+        factory = factory
+    )
+
+    val registroViewModel: RegistroViewModel = viewModel(
+        factory = factory
+    )
+
+    val consultaViewModel: ConsultaViewModel = viewModel(
+        factory = factory
+    )
 
     // =====================================
     // OBSERVACIÓN DE DATOS
     // =====================================
 
-    val resumen by viewModel.resumen.observeAsState()
+    val resumen by mainViewModel.resumen.observeAsState()
 
-    val productos by viewModel.productos.observeAsState(
+    val productos by consultaViewModel.productos.observeAsState(
         emptyList()
     )
 
-    val clientes by viewModel.clientes.observeAsState(
+    val clientes by registroViewModel.clientes.observeAsState(
         emptyList()
     )
 
-    val pedidos by viewModel.pedidos.observeAsState(
+    val pedidos by registroViewModel.pedidos.observeAsState(
         emptyList()
+    )
+
+    // =====================================
+    // OBSERVACIÓN DE FORMULARIOS
+    // =====================================
+
+    val formularioCliente by
+    registroViewModel.formularioCliente.observeAsState(
+        FormularioCliente()
+    )
+
+    val formularioPedido by
+    registroViewModel.formularioPedido.observeAsState(
+        FormularioPedido()
     )
 
     // =====================================
@@ -102,36 +141,51 @@ fun PantallaPrincipal(
     }
 
     // =====================================
-    // COORDINACIÓN DE NAVEGACIÓN,
-    // ANIMACIONES Y CARGA DE DATOS
+    // NAVEGACIÓN, ANIMACIONES Y CARGA
     // =====================================
 
     LaunchedEffect(pantallaDestino) {
 
         val destino = pantallaDestino
 
-        // Ocultar el contenido de la pantalla anterior.
+        // Ocultar el contenido anterior.
         visibilidad.targetState = false
 
         // Esperar hasta que finalice el Fade Out.
         snapshotFlow {
+
             visibilidad.isIdle &&
                     !visibilidad.currentState
+
         }.first { it }
 
         // Actualizar la pantalla seleccionada.
         pantallaActual = destino
 
-        // Mostrar exclusivamente el indicador de carga.
+        // Mostrar el indicador de carga.
         cargando = true
 
-        // Recuperar los datos desde el ViewModel.
-        viewModel.cargarDatos()
+        // Simular la latencia de carga.
+        delay(1000.milliseconds)
 
-        // Ocultar el indicador al finalizar la carga.
+        // Solicitar los datos al ViewModel correspondiente.
+        when (destino) {
+
+            Pantalla.INICIO ->
+                mainViewModel.actualizarDatos()
+
+            Pantalla.CLIENTES,
+            Pantalla.PEDIDOS ->
+                registroViewModel.actualizarDatos()
+
+            Pantalla.PRODUCTOS ->
+                consultaViewModel.actualizarDatos()
+        }
+
+        // Ocultar el indicador.
         cargando = false
 
-        // Mostrar el contenido mediante Fade In.
+        // Mostrar el nuevo contenido.
         visibilidad.targetState = true
     }
 
@@ -194,10 +248,6 @@ fun PantallaPrincipal(
                 modifier = Modifier.weight(1f)
             ) {
 
-                // =====================================
-                // INDICADOR DE CARGA CENTRADO
-                // =====================================
-
                 if (cargando) {
 
                     IndicadorCarga(
@@ -245,7 +295,6 @@ fun PantallaPrincipal(
 
                 ) {
 
-                    // Conservar los estados de cada pantalla.
                     estadoPantallas.SaveableStateProvider(
                         key = pantallaActual.name
                     ) {
@@ -265,7 +314,7 @@ fun PantallaPrincipal(
                             when (pantallaActual) {
 
                                 // =====================
-                                // PANTALLA DE INICIO
+                                // INICIO
                                 // =====================
 
                                 Pantalla.INICIO -> {
@@ -276,7 +325,7 @@ fun PantallaPrincipal(
                                 }
 
                                 // =====================
-                                // PANTALLA DE CLIENTES
+                                // CLIENTES
                                 // =====================
 
                                 Pantalla.CLIENTES -> {
@@ -285,21 +334,25 @@ fun PantallaPrincipal(
 
                                         clientes = clientes,
 
+                                        formulario = formularioCliente,
+
+                                        onNombreChange =
+                                            registroViewModel::actualizarNombre,
+
+                                        onContactoChange =
+                                            registroViewModel::actualizarContacto,
+
+                                        onDireccionChange =
+                                            registroViewModel::actualizarDireccion,
+
+                                        onCorreoChange =
+                                            registroViewModel::actualizarCorreoCliente,
+
                                         onRegistrarCliente = {
-                                                nombre,
-                                                contacto,
-                                                direccion,
-                                                correo ->
 
-                                            val resultado =
-                                                viewModel.registrarCliente(
-                                                    nombre = nombre,
-                                                    contacto = contacto,
-                                                    direccion = direccion,
-                                                    correo = correo
-                                                )
+                                            if (registroViewModel.registrarCliente()) {
 
-                                            if (resultado == null) {
+                                                mainViewModel.actualizarDatos()
 
                                                 confirmacionVisible =
                                                     "Cliente registrado correctamente."
@@ -310,14 +363,12 @@ fun PantallaPrincipal(
 
                                                 confirmacionVisible = null
                                             }
-
-                                            resultado
                                         }
                                     )
                                 }
 
                                 // =====================
-                                // PANTALLA DE PRODUCTOS
+                                // PRODUCTOS
                                 // =====================
 
                                 Pantalla.PRODUCTOS -> {
@@ -328,7 +379,7 @@ fun PantallaPrincipal(
                                 }
 
                                 // =====================
-                                // PANTALLA DE PEDIDOS
+                                // PEDIDOS
                                 // =====================
 
                                 Pantalla.PEDIDOS -> {
@@ -337,17 +388,21 @@ fun PantallaPrincipal(
 
                                         pedidos = pedidos,
 
+                                        formulario = formularioPedido,
+
+                                        onCorreoChange =
+                                            registroViewModel::actualizarCorreoPedido,
+
+                                        onCantidadChange =
+                                            registroViewModel::actualizarCantidadPedido,
+
                                         onRegistrarPedido = {
-                                                correo,
-                                                cantidad ->
 
-                                            val resultado =
-                                                viewModel.registrarPedido(
-                                                    correoCliente = correo,
-                                                    cantidad = cantidad
-                                                )
+                                            if (registroViewModel.registrarPedido()) {
 
-                                            if (resultado == null) {
+                                                mainViewModel.actualizarDatos()
+
+                                                consultaViewModel.actualizarDatos()
 
                                                 confirmacionVisible =
                                                     "Pedido registrado correctamente."
@@ -358,8 +413,6 @@ fun PantallaPrincipal(
 
                                                 confirmacionVisible = null
                                             }
-
-                                            resultado
                                         }
                                     )
                                 }

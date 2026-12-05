@@ -12,45 +12,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.pizzeriaapp.model.Cliente
+import com.example.pizzeriaapp.ui.viewmodel.FormularioCliente
 
 @Composable
 fun PantallaClientes(
     clientes: List<Cliente>,
-    onRegistrarCliente: (String, String, String, String) -> String?,
+    formulario: FormularioCliente,
+    onNombreChange: (String) -> Unit,
+    onContactoChange: (String) -> Unit,
+    onDireccionChange: (String) -> Unit,
+    onCorreoChange: (String) -> Unit,
+    onRegistrarCliente: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-
-    // =====================================
-    // ESTADOS DEL FORMULARIO
-    // =====================================
-
-    var nombre by rememberSaveable {
-        mutableStateOf("")
-    }
-
-    var contacto by rememberSaveable {
-        mutableStateOf("")
-    }
-
-    var direccion by rememberSaveable {
-        mutableStateOf("")
-    }
-
-    var correo by rememberSaveable {
-        mutableStateOf("")
-    }
-
-    var mensaje by rememberSaveable {
-        mutableStateOf("")
-    }
 
     // =====================================
     // INTERFAZ DE REGISTRO DE CLIENTES
@@ -66,19 +44,19 @@ fun PantallaClientes(
             style = MaterialTheme.typography.titleLarge
         )
 
-        // Nombre completo
+        // Nombre completo.
         OutlinedTextField(
-            value = nombre,
-            onValueChange = { nombre = it },
+            value = formulario.nombre,
+            onValueChange = onNombreChange,
             label = { Text("Nombre") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
 
-        // Teléfono de contacto
+        // Teléfono de contacto.
         OutlinedTextField(
-            value = contacto,
-            onValueChange = { contacto = it },
+            value = formulario.contacto,
+            onValueChange = onContactoChange,
             label = { Text("Contacto") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
@@ -87,19 +65,19 @@ fun PantallaClientes(
             modifier = Modifier.fillMaxWidth()
         )
 
-        // Dirección del cliente
+        // Dirección del cliente.
         OutlinedTextField(
-            value = direccion,
-            onValueChange = { direccion = it },
+            value = formulario.direccion,
+            onValueChange = onDireccionChange,
             label = { Text("Dirección") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
 
-        // Correo electrónico
+        // Correo electrónico.
         OutlinedTextField(
-            value = correo,
-            onValueChange = { correo = it },
+            value = formulario.correo,
+            onValueChange = onCorreoChange,
             label = { Text("Correo electrónico") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
@@ -113,34 +91,10 @@ fun PantallaClientes(
         // =====================================
 
         Button(
-            onClick = {
-
-                val resultado = onRegistrarCliente(
-                    nombre,
-                    contacto,
-                    direccion,
-                    correo
-                )
-
-                if (resultado == null) {
-
-                    // Eliminar errores anteriores.
-                    mensaje = ""
-
-                    // Limpiar los campos.
-                    nombre = ""
-                    contacto = ""
-                    direccion = ""
-                    correo = ""
-
-                } else {
-
-                    // Mostrar el error correspondiente.
-                    mensaje = resultado
-                }
-            },
+            onClick = onRegistrarCliente,
             modifier = Modifier.fillMaxWidth()
         ) {
+
             Text("Registrar cliente")
         }
 
@@ -148,10 +102,10 @@ fun PantallaClientes(
         // MENSAJES DE ERROR
         // =====================================
 
-        if (mensaje.isNotBlank()) {
+        if (formulario.mensaje.isNotBlank()) {
 
             Text(
-                text = mensaje,
+                text = formulario.mensaje,
                 color = MaterialTheme.colorScheme.error
             )
         }

@@ -12,37 +12,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.pizzeriaapp.model.Pedido
+import com.example.pizzeriaapp.ui.viewmodel.FormularioPedido
 
 @Composable
 fun PantallaPedidos(
     pedidos: List<Pedido>,
-    onRegistrarPedido: (String, Int) -> String?,
+    formulario: FormularioPedido,
+    onCorreoChange: (String) -> Unit,
+    onCantidadChange: (String) -> Unit,
+    onRegistrarPedido: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-
-    // =====================================
-    // ESTADOS DEL FORMULARIO
-    // =====================================
-
-    var correoPedido by rememberSaveable {
-        mutableStateOf("")
-    }
-
-    var cantidadPedido by rememberSaveable {
-        mutableStateOf("")
-    }
-
-    var mensajePedido by rememberSaveable {
-        mutableStateOf("")
-    }
 
     // =====================================
     // INTERFAZ DE REGISTRO DE PEDIDOS
@@ -60,8 +44,8 @@ fun PantallaPedidos(
 
         // Correo del cliente registrado.
         OutlinedTextField(
-            value = correoPedido,
-            onValueChange = { correoPedido = it },
+            value = formulario.correo,
+            onValueChange = onCorreoChange,
             label = { Text("Correo del cliente") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
@@ -72,8 +56,8 @@ fun PantallaPedidos(
 
         // Cantidad de pizzas solicitadas.
         OutlinedTextField(
-            value = cantidadPedido,
-            onValueChange = { cantidadPedido = it },
+            value = formulario.cantidad,
+            onValueChange = onCantidadChange,
             label = { Text("Cantidad de pizzas") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
@@ -87,52 +71,10 @@ fun PantallaPedidos(
         // =====================================
 
         Button(
-            onClick = {
-
-                val correoIngresado = correoPedido.trim()
-
-                val cantidad = cantidadPedido
-                    .trim()
-                    .toIntOrNull()
-
-                when {
-
-                    correoIngresado.isBlank() -> {
-
-                        mensajePedido =
-                            "Debes ingresar el correo del cliente."
-                    }
-
-                    cantidad == null -> {
-
-                        mensajePedido =
-                            "Debes ingresar una cantidad numérica válida."
-                    }
-
-                    else -> {
-
-                        val resultado = onRegistrarPedido(
-                            correoIngresado,
-                            cantidad
-                        )
-
-                        if (resultado == null) {
-
-                            // Eliminar errores anteriores.
-                            mensajePedido = ""
-
-                            // Limpiar únicamente la cantidad.
-                            cantidadPedido = ""
-
-                        } else {
-
-                            mensajePedido = resultado
-                        }
-                    }
-                }
-            },
+            onClick = onRegistrarPedido,
             modifier = Modifier.fillMaxWidth()
         ) {
+
             Text("Registrar pedido")
         }
 
@@ -140,10 +82,10 @@ fun PantallaPedidos(
         // MENSAJES DE ERROR
         // =====================================
 
-        if (mensajePedido.isNotBlank()) {
+        if (formulario.mensaje.isNotBlank()) {
 
             Text(
-                text = mensajePedido,
+                text = formulario.mensaje,
                 color = MaterialTheme.colorScheme.error
             )
         }
@@ -203,7 +145,6 @@ private fun TarjetaPedido(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
 
-            // Identificador del pedido.
             Text(
                 text = "Pedido #${pedido.id}",
                 style = MaterialTheme.typography.titleMedium
@@ -211,7 +152,6 @@ private fun TarjetaPedido(
 
             HorizontalDivider()
 
-            // Información del cliente.
             Text(
                 text = "Cliente: ${pedido.cliente.nombre}"
             )
@@ -220,12 +160,10 @@ private fun TarjetaPedido(
                 text = "Correo: ${pedido.cliente.correo}"
             )
 
-            // Cantidad solicitada.
             Text(
                 text = "Cantidad de pizzas: ${pedido.cantidadPizzas}"
             )
 
-            // Estado actual del pedido.
             Text(
                 text = "Estado: ${pedido.estado}",
                 color = MaterialTheme.colorScheme.primary,

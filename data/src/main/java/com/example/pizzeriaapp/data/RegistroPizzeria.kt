@@ -192,4 +192,53 @@ class RegistroPizzeria {
             )
         )
     }
+
+    // =====================================
+    // ACTUALIZACIÓN DEL ESTADO DE PEDIDOS
+    // =====================================
+
+    fun actualizarEstadoPedido(
+        id: Int,
+        nuevoEstado: String
+    ): Boolean {
+
+        val indice = pedidos.indexOfFirst {
+            it.id == id
+        }
+
+        if (indice == -1) {
+            return false
+        }
+
+        val pedido = pedidos[indice]
+
+        val transicionValida = when (pedido.estado) {
+
+            "En preparación" ->
+                nuevoEstado == "En camino"
+
+            "En camino" ->
+                nuevoEstado == "Entregado"
+
+            else -> false
+        }
+
+        if (!transicionValida) {
+            return false
+        }
+
+        val pedidoActualizado = Pedido(
+            id = pedido.id,
+            cliente = pedido.cliente,
+            productos = pedido.productos,
+            notas = pedido.notas,
+            fecha = pedido.fecha
+        )
+
+        pedidoActualizado.cambiarEstado(nuevoEstado)
+
+        pedidos[indice] = pedidoActualizado
+
+        return true
+    }
 }

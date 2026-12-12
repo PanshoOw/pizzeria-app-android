@@ -62,6 +62,21 @@ class PizzeriaRepositoryEnMemoria(
     }
 
     // =====================================
+    // ACTUALIZAR ESTADO DE PEDIDOS
+    // =====================================
+
+    fun actualizarEstadoPedido(
+        id: Int,
+        nuevoEstado: String
+    ): Boolean {
+
+        return registroPizzeria.actualizarEstadoPedido(
+            id,
+            nuevoEstado
+        )
+    }
+
+    // =====================================
     // CONSULTA DE PRODUCTOS
     // =====================================
 

@@ -1,6 +1,7 @@
 package com.example.pizzeriaapp
 
 import android.os.Bundle
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -11,7 +12,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.runtime.mutableIntStateOf
 import com.example.pizzeriaapp.ui.theme.PizzeriaAppTheme
+import com.example.pizzeriaapp.ui.Pantalla
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -28,17 +31,121 @@ import androidx.compose.foundation.verticalScroll
 import com.example.pizzeriaapp.ui.PantallaPrincipal
 
 class MainActivity : ComponentActivity() {
+
+    private val revisionDatos = mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
+
         super.onCreate(savedInstanceState)
+
+        val pizzeriaApplication =
+            application as PizzeriaApplication
+
         enableEdgeToEdge()
+
         setContent {
+
             PizzeriaAppTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+
+                Scaffold(
+                    modifier = Modifier.fillMaxSize()
+                ) { innerPadding ->
+
                     PantallaPrincipal(
+
+                        factory = pizzeriaApplication.viewModelFactory,
+
+                        revisionDatos = revisionDatos.intValue +
+                                pizzeriaApplication.revisionEntregas,
+
+                        onAbrirActividad = { pantalla ->
+
+                            when (pantalla) {
+
+                                Pantalla.PEDIDOS -> {
+
+                                    startActivity(
+                                        Intent(
+                                            this@MainActivity,
+                                            PedidosActivity::class.java
+                                        )
+                                    )
+                                }
+
+                                Pantalla.REPARTIDORES -> {
+
+                                    startActivity(
+                                        Intent(
+                                            this@MainActivity,
+                                            RepartidoresActivity::class.java
+                                        )
+                                    )
+                                }
+
+                                else -> Unit
+                            }
+                        },
+
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
             }
+        }
+
+        if (savedInstanceState == null) {
+
+            procesarIntent(intent)
+        }
+    }
+
+    // =====================================
+    // ACTUALIZACIÓN DE DATOS
+    // =====================================
+
+    override fun onResume() {
+
+        super.onResume()
+
+        revisionDatos.intValue++
+    }
+
+    // =====================================
+    // RECEPCIÓN DE INTENTS EXTERNOS
+    // =====================================
+
+    override fun onNewIntent(intent: Intent) {
+
+        super.onNewIntent(intent)
+
+        setIntent(intent)
+
+        procesarIntent(intent)
+    }
+
+    // =====================================
+    // PROCESAMIENTO DEL DEEP LINK
+    // =====================================
+
+    private fun procesarIntent(intent: Intent) {
+
+        if (intent.action != Intent.ACTION_VIEW) {
+            return
+        }
+
+        val uri = intent.data ?: return
+
+        if (
+            uri.scheme == "pizzeriaapp" &&
+            uri.host == "pedido" &&
+            uri.path == "/confirmacion"
+        ) {
+
+            startActivity(
+                Intent(
+                    this,
+                    PedidosActivity::class.java
+                )
+            )
         }
     }
 }

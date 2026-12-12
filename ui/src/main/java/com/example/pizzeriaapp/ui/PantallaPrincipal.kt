@@ -37,22 +37,27 @@ import com.example.pizzeriaapp.ui.viewmodel.FormularioPedido
 import com.example.pizzeriaapp.ui.viewmodel.MainViewModel
 import com.example.pizzeriaapp.ui.viewmodel.PizzeriaViewModelFactory
 import com.example.pizzeriaapp.ui.viewmodel.RegistroViewModel
+import com.example.pizzeriaapp.model.Pedido
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun PantallaPrincipal(
-    modifier: Modifier = Modifier
+    factory: PizzeriaViewModelFactory,
+    modifier: Modifier = Modifier,
+    pantallaFija: Pantalla? = null,
+    revisionDatos: Int = 0,
+    onAbrirActividad: (Pantalla) -> Unit = {},
+    onVolver: () -> Unit = {},
+    onPedidoRegistrado: (Int) -> Unit = {},
+    onCompartirPedidos: (List<Pedido>) -> Unit = {},
+    onActualizarPedido: (Int, String) -> Unit = { _, _ -> }
 ) {
 
     // =====================================
-    // FACTORÍA Y VIEWMODELS
+    // VIEWMODELS
     // =====================================
-
-    val factory = remember {
-        PizzeriaViewModelFactory()
-    }
 
     val mainViewModel: MainViewModel = viewModel(
         factory = factory
@@ -67,7 +72,7 @@ fun PantallaPrincipal(
     )
 
     // =====================================
-    // OBSERVACIÓN DE DATOS
+    // ESTADOS OBSERVABLES
     // =====================================
 
     val resumen by mainViewModel.resumen.observeAsState()
@@ -85,7 +90,7 @@ fun PantallaPrincipal(
     )
 
     // =====================================
-    // OBSERVACIÓN DE FORMULARIOS
+    // ESTADOS DE LOS FORMULARIOS
     // =====================================
 
     val formularioCliente by
@@ -99,11 +104,24 @@ fun PantallaPrincipal(
     )
 
     // =====================================
+    // ACTUALIZACIÓN ENTRE ACTIVIDADES
+    // =====================================
+
+    LaunchedEffect(revisionDatos) {
+
+        mainViewModel.actualizarDatos()
+
+        registroViewModel.actualizarDatos()
+
+        consultaViewModel.actualizarDatos()
+    }
+
+    // =====================================
     // ESTADOS DE NAVEGACIÓN
     // =====================================
 
     var pantallaActual by rememberSaveable {
-        mutableStateOf(Pantalla.INICIO)
+        mutableStateOf(pantallaFija ?: Pantalla.INICIO)
     }
 
     var pantallaDestino by remember {
@@ -127,21 +145,51 @@ fun PantallaPrincipal(
     }
 
     // =====================================
-    // GESTIÓN DEL BOTÓN DE RETROCESO
+    // NAVEGACIÓN INTERNA Y ENTRE ACTIVIDADES
     // =====================================
 
-    BackHandler(
-        enabled = pantallaActual != Pantalla.INICIO ||
-                pantallaDestino != Pantalla.INICIO
-    ) {
+    fun navegar(destino: Pantalla) {
 
         gestorFoco.clearFocus()
 
-        pantallaDestino = Pantalla.INICIO
+        when {
+
+            pantallaFija != null -> {
+
+                if (destino == Pantalla.INICIO) {
+
+                    onVolver()
+                }
+            }
+
+            destino == Pantalla.PEDIDOS ||
+                    destino == Pantalla.REPARTIDORES -> {
+
+                onAbrirActividad(destino)
+            }
+
+            destino != pantallaDestino -> {
+
+                pantallaDestino = destino
+            }
+        }
     }
 
     // =====================================
-    // NAVEGACIÓN, ANIMACIONES Y CARGA
+    // RETROCESO NATIVO DE ANDROID
+    // =====================================
+
+    BackHandler(
+        enabled = pantallaFija != null ||
+                pantallaActual != Pantalla.INICIO ||
+                pantallaDestino != Pantalla.INICIO
+    ) {
+
+        navegar(Pantalla.INICIO)
+    }
+
+    // =====================================
+    // ANIMACIONES Y CARGA DE DATOS
     // =====================================
 
     LaunchedEffect(pantallaDestino) {
@@ -151,7 +199,7 @@ fun PantallaPrincipal(
         // Ocultar el contenido anterior.
         visibilidad.targetState = false
 
-        // Esperar hasta que finalice el Fade Out.
+        // Esperar hasta que termine el Fade Out.
         snapshotFlow {
 
             visibilidad.isIdle &&
@@ -162,30 +210,31 @@ fun PantallaPrincipal(
         // Actualizar la pantalla seleccionada.
         pantallaActual = destino
 
-        // Mostrar el indicador de carga.
+        // Mostrar el indicador de progreso.
         cargando = true
 
         // Simular la latencia de carga.
         delay(1000.milliseconds)
 
-        // Solicitar los datos al ViewModel correspondiente.
+        // Actualizar el ViewModel correspondiente.
         when (destino) {
 
             Pantalla.INICIO ->
                 mainViewModel.actualizarDatos()
 
             Pantalla.CLIENTES,
-            Pantalla.PEDIDOS ->
+            Pantalla.PEDIDOS,
+            Pantalla.REPARTIDORES ->
                 registroViewModel.actualizarDatos()
 
             Pantalla.PRODUCTOS ->
                 consultaViewModel.actualizarDatos()
         }
 
-        // Ocultar el indicador.
+        // Ocultar el indicador de progreso.
         cargando = false
 
-        // Mostrar el nuevo contenido.
+        // Mostrar el contenido mediante Fade In.
         visibilidad.targetState = true
     }
 
@@ -229,15 +278,10 @@ fun PantallaPrincipal(
 
             BarraNavegacion(
                 pantallaActual = pantallaActual,
-                onNavegar = { destino ->
-
-                    if (destino != pantallaDestino) {
-
-                        gestorFoco.clearFocus()
-
-                        pantallaDestino = destino
-                    }
-                }
+                onNavegar = { destino: Pantalla ->
+                    navegar(destino)
+                },
+                mostrarMenu = pantallaFija == null
             )
 
             // =====================================
@@ -251,6 +295,7 @@ fun PantallaPrincipal(
                 if (cargando) {
 
                     IndicadorCarga(
+
                         mensaje = when (pantallaActual) {
 
                             Pantalla.INICIO ->
@@ -264,7 +309,11 @@ fun PantallaPrincipal(
 
                             Pantalla.PEDIDOS ->
                                 "Cargando pedidos..."
+
+                            Pantalla.REPARTIDORES ->
+                                "Cargando entregas..."
                         },
+
                         modifier = Modifier.align(
                             Alignment.Center
                         )
@@ -302,13 +351,15 @@ fun PantallaPrincipal(
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .verticalScroll(
-                                    rememberScrollState()
+                                .then(
+                                    if (pantallaActual == Pantalla.PEDIDOS) {
+                                        Modifier
+                                    } else {
+                                        Modifier.verticalScroll(rememberScrollState())
+                                    }
                                 )
                                 .padding(16.dp),
-
-                            verticalArrangement =
-                                Arrangement.spacedBy(12.dp)
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
 
                             when (pantallaActual) {
@@ -320,7 +371,10 @@ fun PantallaPrincipal(
                                 Pantalla.INICIO -> {
 
                                     PantallaInicio(
-                                        resumen = resumen
+                                        resumen = resumen,
+                                        onNavegar = { destino: Pantalla ->
+                                            navegar(destino)
+                                        }
                                     )
                                 }
 
@@ -385,10 +439,15 @@ fun PantallaPrincipal(
                                 Pantalla.PEDIDOS -> {
 
                                     PantallaPedidos(
-
                                         pedidos = pedidos,
 
+                                        clientes = clientes,
+
                                         formulario = formularioPedido,
+
+                                        onActualizarPedido = onActualizarPedido,
+
+                                        onCompartirPedidos = onCompartirPedidos,
 
                                         onCorreoChange =
                                             registroViewModel::actualizarCorreoPedido,
@@ -404,6 +463,13 @@ fun PantallaPrincipal(
 
                                                 consultaViewModel.actualizarDatos()
 
+                                                registroViewModel.pedidos.value
+                                                    ?.lastOrNull()
+                                                    ?.let { pedido ->
+
+                                                        onPedidoRegistrado(pedido.id)
+                                                    }
+
                                                 confirmacionVisible =
                                                     "Pedido registrado correctamente."
 
@@ -414,6 +480,17 @@ fun PantallaPrincipal(
                                                 confirmacionVisible = null
                                             }
                                         }
+                                    )
+                                }
+
+                                // =====================
+                                // REPARTIDORES
+                                // =====================
+
+                                Pantalla.REPARTIDORES -> {
+
+                                    PantallaRepartidores(
+                                        pedidos = pedidos
                                     )
                                 }
                             }
@@ -430,10 +507,12 @@ fun PantallaPrincipal(
         confirmacionVisible?.let { confirmacion ->
 
             Snackbar(
+
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .imePadding()
                     .padding(16.dp)
+
             ) {
 
                 Text(

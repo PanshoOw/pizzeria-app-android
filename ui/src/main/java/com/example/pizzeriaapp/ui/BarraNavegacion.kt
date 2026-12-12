@@ -3,12 +3,12 @@ package com.example.pizzeriaapp.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,19 +30,19 @@ import androidx.compose.ui.Modifier
 fun BarraNavegacion(
     pantallaActual: Pantalla,
     onNavegar: (Pantalla) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    mostrarMenu: Boolean = true
 ) {
 
-    // Controlar la apertura del menú.
     var menuExpandido by remember {
         mutableStateOf(false)
     }
 
     TopAppBar(
+
         modifier = modifier,
 
         title = {
-
             Text(
                 text = if (pantallaActual == Pantalla.INICIO) {
                     "PizzeriaApp"
@@ -60,10 +60,6 @@ fun BarraNavegacion(
 
         windowInsets = WindowInsets(0, 0, 0, 0),
 
-        // =====================================
-        // BOTÓN DE RETROCESO
-        // =====================================
-
         navigationIcon = {
 
             if (pantallaActual != Pantalla.INICIO) {
@@ -76,7 +72,7 @@ fun BarraNavegacion(
 
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Volver al inicio"
+                        contentDescription = "Volver"
                     )
                 }
             }
@@ -84,82 +80,77 @@ fun BarraNavegacion(
 
         actions = {
 
-            Box {
+            if (mostrarMenu) {
 
-                // =====================================
-                // BOTÓN DEL MENÚ
-                // =====================================
+                Box {
 
-                IconButton(
-                    onClick = {
-                        menuExpandido = true
-                    }
-                ) {
+                    IconButton(
+                        onClick = {
+                            menuExpandido = true
+                        }
+                    ) {
 
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = "Abrir menú de navegación"
-                    )
-                }
-
-                // =====================================
-                // MENÚ DESPLEGABLE
-                // =====================================
-
-                DropdownMenu(
-                    expanded = menuExpandido,
-                    onDismissRequest = {
-                        menuExpandido = false
-                    }
-                ) {
-
-                    Pantalla.entries.forEach { pantalla ->
-
-                        DropdownMenuItem(
-
-                            text = {
-
-                                Text(
-                                    text = pantalla.titulo,
-                                    color = if (pantalla == pantallaActual) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    }
-                                )
-                            },
-
-                            leadingIcon = {
-
-                                Icon(
-                                    imageVector = when (pantalla) {
-
-                                        Pantalla.INICIO ->
-                                            Icons.Default.Home
-
-                                        Pantalla.CLIENTES ->
-                                            Icons.Default.Person
-
-                                        Pantalla.PRODUCTOS ->
-                                            Icons.AutoMirrored.Filled.List
-
-                                        Pantalla.PEDIDOS ->
-                                            Icons.Default.ShoppingCart
-                                    },
-
-                                    contentDescription = null
-                                )
-                            },
-
-                            onClick = {
-
-                                // Cerrar el menú.
-                                menuExpandido = false
-
-                                // Navegar hacia la pantalla seleccionada.
-                                onNavegar(pantalla)
-                            }
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = "Abrir menú de navegación"
                         )
+                    }
+
+                    DropdownMenu(
+                        expanded = menuExpandido,
+                        onDismissRequest = {
+                            menuExpandido = false
+                        }
+                    ) {
+
+                        Pantalla.entries.forEach { pantalla ->
+
+                            DropdownMenuItem(
+
+                                text = {
+                                    Text(
+                                        text = pantalla.titulo,
+                                        color = if (pantalla == pantallaActual) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        }
+                                    )
+                                },
+
+                                leadingIcon = {
+
+                                    Icon(
+                                        imageVector = when (pantalla) {
+
+                                            Pantalla.INICIO ->
+                                                Icons.Default.Home
+
+                                            Pantalla.CLIENTES ->
+                                                Icons.Default.Person
+
+                                            Pantalla.PRODUCTOS ->
+                                                Icons.AutoMirrored.Filled.List
+
+                                            Pantalla.PEDIDOS ->
+                                                Icons.Default.ShoppingCart
+
+                                            Pantalla.REPARTIDORES ->
+                                                Icons.Default.Person
+                                        },
+
+                                        contentDescription = null
+                                    )
+                                },
+
+                                onClick = {
+
+                                    menuExpandido = false
+
+                                    onNavegar(pantalla)
+                                }
+                            )
+                        }
                     }
                 }
             }

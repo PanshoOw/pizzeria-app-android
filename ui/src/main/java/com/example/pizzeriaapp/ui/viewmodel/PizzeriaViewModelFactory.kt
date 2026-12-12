@@ -5,8 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.example.pizzeriaapp.repository.PizzeriaRepositoryEnMemoria
 
 class PizzeriaViewModelFactory(
-    private val repository: PizzeriaRepositoryEnMemoria =
-        PizzeriaRepositoryEnMemoria()
+    private val repository: PizzeriaRepositoryEnMemoria
 ) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")

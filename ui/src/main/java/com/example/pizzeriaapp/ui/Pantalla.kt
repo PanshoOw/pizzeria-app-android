@@ -12,5 +12,7 @@ enum class Pantalla(val titulo: String) {
 
     PRODUCTOS("Productos"),
 
-    PEDIDOS("Pedidos")
+    PEDIDOS("Pedidos"),
+
+    REPARTIDORES("Repartidores")
 }

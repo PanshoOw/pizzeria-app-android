@@ -1,0 +1,294 @@
+rules_version = '2';
+
+service cloud.firestore {
+
+    match /databases/{database}/documents {
+
+        // =====================================
+        // CONTROL DE ACCESO
+        // =====================================
+
+        function estaAutenticado() {
+
+            return request.auth != null;
+        }
+
+        function tieneRol(rol) {
+
+            return estaAutenticado()
+                && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid))
+                && get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.activo == true
+                && get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.rol == rol;
+        }
+
+        function esAdministrador() {
+
+            return tieneRol("ADMINISTRADOR");
+        }
+
+        function esRepartidor() {
+
+            return tieneRol("REPARTIDOR");
+        }
+
+        function esCliente() {
+
+            return tieneRol("CLIENTE");
+        }
+
+        function esRepartidorActivo() {
+
+            return resource.data.rol == "REPARTIDOR"
+                && resource.data.activo == true;
+        }
+
+        function esPedidoAsignado() {
+
+            return esRepartidor()
+                && resource.data.repartidorUid == request.auth.uid;
+        }
+
+        function clienteIdActual() {
+
+            return get(
+                /databases/$(database)/documents/usuarios/$(request.auth.uid)
+            ).data.get("clienteId", "");
+        }
+
+        function esPedidoPropio() {
+
+            return esCliente()
+                && clienteIdActual() is string
+                && clienteIdActual() != ""
+                && resource.data.clienteId == clienteIdActual();
+        }
+
+        // =====================================
+        // TRANSICIONES DE ESTADO
+        // =====================================
+
+        function transicionValida(anterior, nuevo) {
+
+            return (
+                anterior == "En preparación"
+                && nuevo == "En camino"
+            )
+            || (
+                anterior == "En camino"
+                && nuevo == "Entregado"
+            );
+        }
+
+        function actividadValida(pedidoId, actividadId) {
+
+            let actividad = getAfter(
+                /databases/$(database)/documents/actividades/$(actividadId)
+            ).data;
+
+            return !exists(
+                    /databases/$(database)/documents/actividades/$(actividadId)
+                )
+                && actividad.accion == "CAMBIAR_ESTADO"
+                && actividad.entidad == "PEDIDO"
+                && actividad.entidadId == pedidoId
+                && actividad.responsableUid == request.auth.uid
+                && actividad.estadoAnterior == resource.data.estado
+                && actividad.estadoNuevo == request.resource.data.estado
+                && actividad.fecha == request.time;
+        }
+
+        function cambioEstadoRepartidor(pedidoId) {
+
+            return esPedidoAsignado()
+
+                && request.resource.data.diff(resource.data)
+                    .affectedKeys()
+                    .hasOnly([
+                        "estado",
+                        "actualizadoEn",
+                        "ultimaActividadId"
+                    ])
+
+                && transicionValida(
+                    resource.data.estado,
+                    request.resource.data.estado
+                )
+
+                && request.resource.data.actualizadoEn == request.time
+
+                && request.resource.data.ultimaActividadId is string
+
+                && actividadValida(
+                    pedidoId,
+                    request.resource.data.ultimaActividadId
+                );
+        }
+
+        function registrarActividadRepartidor(actividadId) {
+
+            let actividad = request.resource.data;
+
+            let pedidoAnterior = get(
+                /databases/$(database)/documents/pedidos/$(actividad.entidadId)
+            ).data;
+
+            let pedidoNuevo = getAfter(
+                /databases/$(database)/documents/pedidos/$(actividad.entidadId)
+            ).data;
+
+            return actividad.keys().hasAll([
+                    "accion",
+                    "entidad",
+                    "entidadId",
+                    "descripcion",
+                    "responsableUid",
+                    "estadoAnterior",
+                    "estadoNuevo",
+                    "fecha"
+                ])
+
+                && actividad.keys().hasOnly([
+                    "accion",
+                    "entidad",
+                    "entidadId",
+                    "descripcion",
+                    "responsableUid",
+                    "estadoAnterior",
+                    "estadoNuevo",
+                    "fecha"
+                ])
+
+                && actividad.accion == "CAMBIAR_ESTADO"
+                && actividad.entidad == "PEDIDO"
+                && actividad.responsableUid == request.auth.uid
+                && actividad.descripcion == "Estado actualizado por el repartidor."
+                && actividad.fecha == request.time
+
+                && pedidoAnterior.repartidorUid == request.auth.uid
+                && pedidoNuevo.repartidorUid == request.auth.uid
+
+                && actividad.estadoAnterior == pedidoAnterior.estado
+                && actividad.estadoNuevo == pedidoNuevo.estado
+
+                && transicionValida(
+                    pedidoAnterior.estado,
+                    pedidoNuevo.estado
+                )
+
+                && pedidoNuevo.ultimaActividadId == actividadId;
+        }
+
+        // =====================================
+        // PERFILES DE USUARIOS
+        // =====================================
+
+        match /usuarios/{uid} {
+
+            allow get:
+                if (
+                    estaAutenticado()
+                    && request.auth.uid == uid
+                )
+                || (
+                    esAdministrador()
+                    && esRepartidorActivo()
+                );
+
+            allow list:
+                if esAdministrador()
+                && esRepartidorActivo();
+
+            allow create, update, delete: if false;
+        }
+
+        // =====================================
+        // GESTIÓN DE CLIENTES
+        // =====================================
+
+        match /clientes/{clienteId} {
+
+            allow read, create, update:
+                if esAdministrador();
+
+            allow delete:
+                if esAdministrador()
+                && resource.data.get("cantidadPedidos", 0) == 0;
+        }
+
+        // =====================================
+        // CONTROL DE CORREOS DUPLICADOS
+        // =====================================
+
+        match /correosClientes/{correo} {
+
+            allow read, create, update, delete:
+                if esAdministrador();
+        }
+
+        // =====================================
+        // GESTIÓN DE PEDIDOS
+        // =====================================
+
+        match /pedidos/{pedidoId} {
+
+            allow read:
+                if esAdministrador()
+                || esPedidoAsignado()
+                || esPedidoPropio();
+
+            allow create, delete:
+                if esAdministrador();
+
+            allow update:
+                if esAdministrador()
+                || cambioEstadoRepartidor(pedidoId);
+        }
+
+        // =====================================
+        // HISTORIAL DE ACTIVIDADES
+        // =====================================
+
+        match /actividades/{actividadId} {
+
+            allow read:
+                if esAdministrador();
+
+            allow create:
+                if esAdministrador()
+                || (
+                    esRepartidor()
+                    && registrarActividadRepartidor(actividadId)
+                );
+
+            allow update, delete: if false;
+        }
+
+        // =====================================
+        // GESTIÓN DE INVENTARIO
+        // =====================================
+
+        match /inventario/{productoId} {
+
+            allow read, create, update:
+                if esAdministrador();
+
+            allow delete: if false;
+        }
+
+        // =====================================
+        // PROMOCIONES PARA CLIENTES
+        // =====================================
+
+        match /promociones/{promocionId} {
+
+            allow read:
+                if esAdministrador()
+                || (
+                    esCliente()
+                    && resource.data.activa == true
+                );
+
+            allow create, update, delete: if false;
+        }
+    }
+}

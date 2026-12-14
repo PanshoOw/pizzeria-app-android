@@ -31,7 +31,8 @@ fun BarraNavegacion(
     pantallaActual: Pantalla,
     onNavegar: (Pantalla) -> Unit,
     modifier: Modifier = Modifier,
-    mostrarMenu: Boolean = true
+    mostrarMenu: Boolean = true,
+    onCerrarSesion: (() -> Unit)? = null
 ) {
 
     var menuExpandido by remember {
@@ -148,6 +149,23 @@ fun BarraNavegacion(
                                     menuExpandido = false
 
                                     onNavegar(pantalla)
+                                }
+                            )
+                        }
+
+                        if (onCerrarSesion != null) {
+
+                            DropdownMenuItem(
+
+                                text = {
+                                    Text("Cerrar sesión")
+                                },
+
+                                onClick = {
+
+                                    menuExpandido = false
+
+                                    onCerrarSesion()
                                 }
                             )
                         }

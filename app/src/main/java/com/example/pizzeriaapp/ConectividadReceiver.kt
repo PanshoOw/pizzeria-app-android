@@ -84,6 +84,14 @@ class ConectividadReceiver : BroadcastReceiver() {
 
     private fun enviarNotificacion(context: Context) {
 
+        val pizzeriaApplication =
+            context.applicationContext as PizzeriaApplication
+
+        if (!pizzeriaApplication.esAdministrador()) {
+
+            return
+        }
+
         if (
             Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(

@@ -19,14 +19,25 @@ import com.example.pizzeriaapp.data.ResumenPizzeria
 
 @Composable
 fun PantallaInicio(
+
     resumen: ResumenPizzeria?,
+
     onNavegar: (Pantalla) -> Unit,
-    modifier: Modifier = Modifier
+
+    modifier: Modifier = Modifier,
+
+    clientesDisponibles: Boolean = true,
+
+    pedidosDisponibles: Boolean = true
+
 ) {
 
     Column(
+
         modifier = modifier.fillMaxWidth(),
+
         verticalArrangement = Arrangement.spacedBy(12.dp)
+
     ) {
 
         // =====================================
@@ -34,26 +45,37 @@ fun PantallaInicio(
         // =====================================
 
         Image(
+
             painter = painterResource(
                 id = R.drawable.logo_pizzeria
             ),
+
             contentDescription = "Logotipo de PizzeriaApp",
+
             modifier = Modifier
                 .size(110.dp)
                 .align(Alignment.CenterHorizontally)
         )
 
         Text(
+
             text = "PizzeriaApp",
+
             style = MaterialTheme.typography.headlineLarge,
+
             textAlign = TextAlign.Center,
+
             modifier = Modifier.fillMaxWidth()
         )
 
         Text(
+
             text = "Bienvenidos a la mejor pizzería de la ciudad",
+
             style = MaterialTheme.typography.bodyLarge,
+
             textAlign = TextAlign.Center,
+
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -64,21 +86,48 @@ fun PantallaInicio(
         // =====================================
 
         Text(
+
             text = "Resumen de la pizzería",
+
             style = MaterialTheme.typography.titleLarge
         )
 
         Text(
-            text = "Clientes registrados: ${resumen?.totalClientes ?: 0}"
+
+            text = if (clientesDisponibles) {
+
+                "Clientes registrados: ${resumen?.totalClientes ?: 0}"
+
+            } else {
+
+                "Clientes registrados: No disponible"
+            }
         )
 
         Text(
-            text = "Pedidos realizados: ${resumen?.totalPedidos ?: 0}"
+
+            text = if (pedidosDisponibles) {
+
+                "Pedidos realizados: ${resumen?.totalPedidos ?: 0}"
+
+            } else {
+
+                "Pedidos realizados: No disponible"
+            }
         )
 
         Text(
-            text = "Último cliente: " +
-                    (resumen?.ultimoCliente ?: "Sin clientes registrados")
+
+            text = if (clientesDisponibles) {
+
+                "Último cliente: " +
+                        (resumen?.ultimoCliente
+                            ?: "Sin clientes registrados")
+
+            } else {
+
+                "Último cliente: No disponible"
+            }
         )
 
         HorizontalDivider()
@@ -88,36 +137,68 @@ fun PantallaInicio(
         // =====================================
 
         Text(
+
             text = "Gestión de la pizzería",
+
             style = MaterialTheme.typography.titleLarge
         )
 
         Button(
-            onClick = { onNavegar(Pantalla.CLIENTES) },
+
+            onClick = {
+                onNavegar(Pantalla.CLIENTES)
+            },
+
             modifier = Modifier.fillMaxWidth()
+
         ) {
+
             Text("Gestionar clientes")
         }
 
         Button(
-            onClick = { onNavegar(Pantalla.PRODUCTOS) },
+
+            onClick = {
+                onNavegar(Pantalla.PRODUCTOS)
+            },
+
             modifier = Modifier.fillMaxWidth()
+
         ) {
+
             Text("Consultar productos")
         }
 
         Button(
-            onClick = { onNavegar(Pantalla.PEDIDOS) },
+
+            onClick = {
+                onNavegar(Pantalla.PEDIDOS)
+            },
+
             modifier = Modifier.fillMaxWidth()
+
         ) {
+
             Text("Gestionar pedidos")
         }
 
         Button(
-            onClick = { onNavegar(Pantalla.REPARTIDORES) },
+
+            onClick = {
+                onNavegar(Pantalla.REPARTIDORES)
+            },
+
             modifier = Modifier.fillMaxWidth()
+
         ) {
+
             Text("Seguimiento de entregas")
         }
+
+        // =====================================
+        // HISTORIAL DE ACTIVIDADES
+        // =====================================
+
+        BotonHistorialActividades()
     }
 }

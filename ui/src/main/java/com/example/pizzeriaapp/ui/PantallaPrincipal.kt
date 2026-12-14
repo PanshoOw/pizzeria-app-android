@@ -1,19 +1,20 @@
 package com.example.pizzeriaapp.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Snackbar
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,130 +23,71 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.livedata.observeAsState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.pizzeriaapp.ui.viewmodel.ConsultaViewModel
-import com.example.pizzeriaapp.ui.viewmodel.FormularioCliente
-import com.example.pizzeriaapp.ui.viewmodel.FormularioPedido
-import com.example.pizzeriaapp.ui.viewmodel.MainViewModel
+import com.example.pizzeriaapp.data.ResumenPizzeria
+import com.example.pizzeriaapp.ui.viewmodel.ClienteViewModel
+import com.example.pizzeriaapp.ui.viewmodel.PanelViewModel
 import com.example.pizzeriaapp.ui.viewmodel.PizzeriaViewModelFactory
-import com.example.pizzeriaapp.ui.viewmodel.RegistroViewModel
-import com.example.pizzeriaapp.model.Pedido
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
-import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun PantallaPrincipal(
+
     factory: PizzeriaViewModelFactory,
+
     modifier: Modifier = Modifier,
+
     pantallaFija: Pantalla? = null,
+
     revisionDatos: Int = 0,
+
     onAbrirActividad: (Pantalla) -> Unit = {},
+
     onVolver: () -> Unit = {},
-    onPedidoRegistrado: (Int) -> Unit = {},
-    onCompartirPedidos: (List<Pedido>) -> Unit = {},
-    onActualizarPedido: (Int, String) -> Unit = { _, _ -> }
+
+    onCerrarSesion: (() -> Unit)? = null
+
 ) {
 
     // =====================================
     // VIEWMODELS
     // =====================================
 
-    val mainViewModel: MainViewModel = viewModel(
+    val clienteViewModel: ClienteViewModel = viewModel(
+
         factory = factory
     )
 
-    val registroViewModel: RegistroViewModel = viewModel(
+    val panelViewModel: PanelViewModel = viewModel(
+
         factory = factory
     )
 
-    val consultaViewModel: ConsultaViewModel = viewModel(
-        factory = factory
-    )
+    val estadoClientes = clienteViewModel.estado
+
+    val estadoPanel = panelViewModel.estado
 
     // =====================================
-    // ESTADOS OBSERVABLES
-    // =====================================
-
-    val resumen by mainViewModel.resumen.observeAsState()
-
-    val productos by consultaViewModel.productos.observeAsState(
-        emptyList()
-    )
-
-    val clientes by registroViewModel.clientes.observeAsState(
-        emptyList()
-    )
-
-    val pedidos by registroViewModel.pedidos.observeAsState(
-        emptyList()
-    )
-
-    // =====================================
-    // ESTADOS DE LOS FORMULARIOS
-    // =====================================
-
-    val formularioCliente by
-    registroViewModel.formularioCliente.observeAsState(
-        FormularioCliente()
-    )
-
-    val formularioPedido by
-    registroViewModel.formularioPedido.observeAsState(
-        FormularioPedido()
-    )
-
-    // =====================================
-    // ACTUALIZACIÓN ENTRE ACTIVIDADES
-    // =====================================
-
-    LaunchedEffect(revisionDatos) {
-
-        mainViewModel.actualizarDatos()
-
-        registroViewModel.actualizarDatos()
-
-        consultaViewModel.actualizarDatos()
-    }
-
-    // =====================================
-    // ESTADOS DE NAVEGACIÓN
+    // ESTADO DE NAVEGACIÓN
     // =====================================
 
     var pantallaActual by rememberSaveable {
+
         mutableStateOf(pantallaFija ?: Pantalla.INICIO)
     }
 
-    var pantallaDestino by remember {
-        mutableStateOf(pantallaActual)
-    }
+    var revisionManual by remember {
 
-    val estadoPantallas = rememberSaveableStateHolder()
+        mutableIntStateOf(0)
+    }
 
     val gestorFoco = LocalFocusManager.current
 
     // =====================================
-    // ESTADOS DE CARGA Y ANIMACIÓN
-    // =====================================
-
-    var cargando by remember {
-        mutableStateOf(true)
-    }
-
-    val visibilidad = remember {
-        MutableTransitionState(false)
-    }
-
-    // =====================================
-    // NAVEGACIÓN INTERNA Y ENTRE ACTIVIDADES
+    // NAVEGACIÓN
     // =====================================
 
     fun navegar(destino: Pantalla) {
@@ -168,9 +110,9 @@ fun PantallaPrincipal(
                 onAbrirActividad(destino)
             }
 
-            destino != pantallaDestino -> {
+            else -> {
 
-                pantallaDestino = destino
+                pantallaActual = destino
             }
         }
     }
@@ -180,344 +122,397 @@ fun PantallaPrincipal(
     // =====================================
 
     BackHandler(
+
         enabled = pantallaFija != null ||
-                pantallaActual != Pantalla.INICIO ||
-                pantallaDestino != Pantalla.INICIO
+                pantallaActual != Pantalla.INICIO
+
     ) {
 
         navegar(Pantalla.INICIO)
     }
 
     // =====================================
-    // ANIMACIONES Y CARGA DE DATOS
+    // CARGA DE DATOS REALES
     // =====================================
 
-    LaunchedEffect(pantallaDestino) {
+    LaunchedEffect(
 
-        val destino = pantallaDestino
+        pantallaActual,
 
-        // Ocultar el contenido anterior.
-        visibilidad.targetState = false
+        revisionDatos,
 
-        // Esperar hasta que termine el Fade Out.
-        snapshotFlow {
+        revisionManual
 
-            visibilidad.isIdle &&
-                    !visibilidad.currentState
+    ) {
 
-        }.first { it }
+        when (pantallaActual) {
 
-        // Actualizar la pantalla seleccionada.
-        pantallaActual = destino
+            Pantalla.INICIO -> {
 
-        // Mostrar el indicador de progreso.
-        cargando = true
+                clienteViewModel.cargarClientes()
 
-        // Simular la latencia de carga.
-        delay(1000.milliseconds)
+                panelViewModel.cargarPedidos()
+            }
 
-        // Actualizar el ViewModel correspondiente.
-        when (destino) {
+            Pantalla.CLIENTES -> {
 
-            Pantalla.INICIO ->
-                mainViewModel.actualizarDatos()
+                clienteViewModel.cargarClientes()
+            }
 
-            Pantalla.CLIENTES,
-            Pantalla.PEDIDOS,
-            Pantalla.REPARTIDORES ->
-                registroViewModel.actualizarDatos()
+            Pantalla.PRODUCTOS -> {
 
-            Pantalla.PRODUCTOS ->
-                consultaViewModel.actualizarDatos()
-        }
+                panelViewModel.cargarProductos()
+            }
 
-        // Ocultar el indicador de progreso.
-        cargando = false
+            Pantalla.REPARTIDORES -> {
 
-        // Mostrar el contenido mediante Fade In.
-        visibilidad.targetState = true
-    }
+                panelViewModel.observarEntregas()
+            }
 
-    // =====================================
-    // NOTIFICACIONES DE CONFIRMACIÓN
-    // =====================================
-
-    var confirmacionVisible by remember {
-        mutableStateOf<String?>(null)
-    }
-
-    var numeroConfirmacion by remember {
-        mutableIntStateOf(0)
-    }
-
-    LaunchedEffect(numeroConfirmacion) {
-
-        if (numeroConfirmacion > 0) {
-
-            delay(3500.milliseconds)
-
-            confirmacionVisible = null
+            Pantalla.PEDIDOS -> Unit
         }
     }
+
+    // =====================================
+    // RESUMEN PERSISTENTE
+    // =====================================
+
+    val resumen = ResumenPizzeria(
+
+        totalClientes = estadoClientes.clientes.size,
+
+        totalPedidos = estadoPanel.pedidos.size,
+
+        ultimoCliente = estadoClientes.clientes
+            .firstOrNull()?.nombre
+            ?: "Sin clientes registrados"
+    )
 
     // =====================================
     // CONTENEDOR PRINCIPAL
     // =====================================
 
-    Box(
+    Column(
+
         modifier = modifier.fillMaxSize()
+
     ) {
 
-        Column(
-            modifier = Modifier.fillMaxSize()
-        ) {
+        BarraNavegacion(
 
-            // =====================================
-            // BARRA SUPERIOR DE NAVEGACIÓN
-            // =====================================
+            pantallaActual = pantallaActual,
 
-            BarraNavegacion(
-                pantallaActual = pantallaActual,
-                onNavegar = { destino: Pantalla ->
-                    navegar(destino)
-                },
-                mostrarMenu = pantallaFija == null
-            )
+            onNavegar = { destino ->
 
-            // =====================================
-            // CONTENEDOR DE CARGA Y CONTENIDO
-            // =====================================
+                navegar(destino)
+            },
 
-            Box(
-                modifier = Modifier.weight(1f)
-            ) {
+            mostrarMenu = pantallaFija == null,
 
-                if (cargando) {
+            onCerrarSesion = if (pantallaFija == null) {
 
-                    IndicadorCarga(
+                onCerrarSesion
 
-                        mensaje = when (pantallaActual) {
+            } else {
 
-                            Pantalla.INICIO ->
-                                "Generando resumen..."
+                null
+            }
+        )
 
-                            Pantalla.CLIENTES ->
-                                "Cargando clientes..."
+        // =====================================
+        // TRANSICIÓN VISUAL
+        // =====================================
 
-                            Pantalla.PRODUCTOS ->
-                                "Cargando productos..."
+        Crossfade(
 
-                            Pantalla.PEDIDOS ->
-                                "Cargando pedidos..."
+            targetState = pantallaActual,
 
-                            Pantalla.REPARTIDORES ->
-                                "Cargando entregas..."
-                        },
+            animationSpec = tween(
+                durationMillis = 250
+            ),
 
-                        modifier = Modifier.align(
-                            Alignment.Center
-                        )
-                    )
-                }
+            modifier = Modifier.weight(1f),
 
-                // =====================================
-                // CONTENIDO ANIMADO
-                // =====================================
+            label = "TransicionPantallas"
 
-                androidx.compose.animation.AnimatedVisibility(
+        ) { pantalla ->
 
-                    visibleState = visibilidad,
+            Column(
 
-                    enter = fadeIn(
-                        animationSpec = tween(
-                            durationMillis = 300
-                        )
-                    ),
+                modifier = Modifier
 
-                    exit = fadeOut(
-                        animationSpec = tween(
-                            durationMillis = 250
-                        )
-                    ),
+                    .fillMaxSize()
 
-                    modifier = Modifier.fillMaxSize()
+                    .then(
 
-                ) {
+                        if (
 
-                    estadoPantallas.SaveableStateProvider(
-                        key = pantallaActual.name
-                    ) {
+                            pantalla == Pantalla.CLIENTES ||
 
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .then(
-                                    if (pantallaActual == Pantalla.PEDIDOS) {
-                                        Modifier
-                                    } else {
-                                        Modifier.verticalScroll(rememberScrollState())
-                                    }
-                                )
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            pantalla == Pantalla.REPARTIDORES ||
+
+                            pantalla == Pantalla.PEDIDOS
+
                         ) {
 
-                            when (pantallaActual) {
+                            Modifier
 
-                                // =====================
-                                // INICIO
-                                // =====================
+                        } else {
 
-                                Pantalla.INICIO -> {
+                            Modifier.verticalScroll(
+                                rememberScrollState()
+                            )
+                        }
+                    )
 
-                                    PantallaInicio(
-                                        resumen = resumen,
-                                        onNavegar = { destino: Pantalla ->
-                                            navegar(destino)
-                                        }
-                                    )
+                    .padding(16.dp)
+
+                    .imePadding(),
+
+                verticalArrangement =
+                    Arrangement.spacedBy(12.dp)
+
+            ) {
+
+                when (pantalla) {
+
+                    // =====================================
+                    // INICIO
+                    // =====================================
+
+                    Pantalla.INICIO -> {
+
+                        if (
+
+                            estadoClientes.cargando ||
+
+                            (!estadoPanel.pedidosListos &&
+                                    estadoPanel.errorPedidos.isBlank())
+
+                        ) {
+
+                            LinearProgressIndicator(
+
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+
+                        PantallaInicio(
+
+                            resumen = resumen,
+
+                            clientesDisponibles =
+                                estadoClientes.listadoCargado,
+
+                            pedidosDisponibles =
+                                estadoPanel.pedidosListos,
+
+                            onNavegar = { destino ->
+
+                                navegar(destino)
+                            }
+                        )
+
+                        if (
+
+                            estadoClientes.esError ||
+
+                            estadoPanel.errorPedidos.isNotBlank()
+
+                        ) {
+
+                            Text(
+
+                                text =
+                                    "No fue posible actualizar todos los datos.",
+
+                                color =
+                                    MaterialTheme.colorScheme.error
+                            )
+                        }
+
+                        OutlinedButton(
+
+                            onClick = {
+
+                                revisionManual++
+                            },
+
+                            modifier = Modifier.fillMaxWidth()
+
+                        ) {
+
+                            Text("Actualizar resumen")
+                        }
+                    }
+
+                    // =====================================
+                    // CLIENTES
+                    // =====================================
+
+                    Pantalla.CLIENTES -> {
+
+                        PantallaClientes(
+
+                            estado = estadoClientes,
+
+                            onFormularioChange =
+                                clienteViewModel::actualizarFormulario,
+
+                            onGuardar =
+                                clienteViewModel::guardarCliente,
+
+                            onSeleccionar =
+                                clienteViewModel::seleccionarCliente,
+
+                            onCancelar =
+                                clienteViewModel::cancelarEdicion,
+
+                            onEliminar =
+                                clienteViewModel::eliminarCliente,
+
+                            onBusquedaChange =
+                                clienteViewModel::actualizarBusqueda,
+
+                            onCambiarOrdenamiento =
+                                clienteViewModel::cambiarOrdenamiento,
+
+                            onActualizarListado =
+                                clienteViewModel::cargarClientes
+                        )
+                    }
+
+                    // =====================================
+                    // PRODUCTOS
+                    // =====================================
+
+                    Pantalla.PRODUCTOS -> {
+
+                        when {
+
+                            estadoPanel.productosListos -> {
+
+                                PantallaProductos(
+
+                                    productos = estadoPanel.productos
+                                )
+                            }
+
+                            estadoPanel.errorProductos.isNotBlank() -> {
+
+                                Text(
+
+                                    text = estadoPanel.errorProductos,
+
+                                    color =
+                                        MaterialTheme.colorScheme.error
+                                )
+                            }
+
+                            else -> {
+
+                                LinearProgressIndicator(
+
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+
+                                Text("Consultando inventario...")
+                            }
+                        }
+
+                        OutlinedButton(
+
+                            onClick = {
+
+                                revisionManual++
+                            },
+
+                            modifier = Modifier.fillMaxWidth()
+
+                        ) {
+
+                            Text("Actualizar inventario")
+                        }
+                    }
+
+                    // =====================================
+                    // PEDIDOS
+                    // =====================================
+
+                    Pantalla.PEDIDOS -> {
+
+                        Button(
+
+                            onClick = {
+
+                                onAbrirActividad(Pantalla.PEDIDOS)
+                            },
+
+                            modifier = Modifier.fillMaxWidth()
+
+                        ) {
+
+                            Text("Abrir gestión de pedidos")
+                        }
+                    }
+
+                    // =====================================
+                    // SEGUIMIENTO DE ENTREGAS
+                    // =====================================
+
+                    Pantalla.REPARTIDORES -> {
+
+                        when {
+
+                            estadoPanel.pedidosListos -> {
+
+                                PantallaRepartidores(
+
+                                    pedidos = estadoPanel.pedidos,
+
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+
+                            estadoPanel.errorPedidos.isNotBlank() -> {
+
+                                Text(
+
+                                    text = estadoPanel.errorPedidos,
+
+                                    color =
+                                        MaterialTheme.colorScheme.error
+                                )
+
+                                OutlinedButton(
+
+                                    onClick = {
+
+                                        revisionManual++
+                                    },
+
+                                    modifier = Modifier.fillMaxWidth()
+
+                                ) {
+
+                                    Text("Reintentar conexión")
                                 }
+                            }
 
-                                // =====================
-                                // CLIENTES
-                                // =====================
+                            else -> {
 
-                                Pantalla.CLIENTES -> {
+                                LinearProgressIndicator(
 
-                                    PantallaClientes(
+                                    modifier = Modifier.fillMaxWidth()
+                                )
 
-                                        clientes = clientes,
-
-                                        formulario = formularioCliente,
-
-                                        onNombreChange =
-                                            registroViewModel::actualizarNombre,
-
-                                        onContactoChange =
-                                            registroViewModel::actualizarContacto,
-
-                                        onDireccionChange =
-                                            registroViewModel::actualizarDireccion,
-
-                                        onCorreoChange =
-                                            registroViewModel::actualizarCorreoCliente,
-
-                                        onRegistrarCliente = {
-
-                                            if (registroViewModel.registrarCliente()) {
-
-                                                mainViewModel.actualizarDatos()
-
-                                                confirmacionVisible =
-                                                    "Cliente registrado correctamente."
-
-                                                numeroConfirmacion++
-
-                                            } else {
-
-                                                confirmacionVisible = null
-                                            }
-                                        }
-                                    )
-                                }
-
-                                // =====================
-                                // PRODUCTOS
-                                // =====================
-
-                                Pantalla.PRODUCTOS -> {
-
-                                    PantallaProductos(
-                                        productos = productos
-                                    )
-                                }
-
-                                // =====================
-                                // PEDIDOS
-                                // =====================
-
-                                Pantalla.PEDIDOS -> {
-
-                                    PantallaPedidos(
-                                        pedidos = pedidos,
-
-                                        clientes = clientes,
-
-                                        formulario = formularioPedido,
-
-                                        onActualizarPedido = onActualizarPedido,
-
-                                        onCompartirPedidos = onCompartirPedidos,
-
-                                        onCorreoChange =
-                                            registroViewModel::actualizarCorreoPedido,
-
-                                        onCantidadChange =
-                                            registroViewModel::actualizarCantidadPedido,
-
-                                        onRegistrarPedido = {
-
-                                            if (registroViewModel.registrarPedido()) {
-
-                                                mainViewModel.actualizarDatos()
-
-                                                consultaViewModel.actualizarDatos()
-
-                                                registroViewModel.pedidos.value
-                                                    ?.lastOrNull()
-                                                    ?.let { pedido ->
-
-                                                        onPedidoRegistrado(pedido.id)
-                                                    }
-
-                                                confirmacionVisible =
-                                                    "Pedido registrado correctamente."
-
-                                                numeroConfirmacion++
-
-                                            } else {
-
-                                                confirmacionVisible = null
-                                            }
-                                        }
-                                    )
-                                }
-
-                                // =====================
-                                // REPARTIDORES
-                                // =====================
-
-                                Pantalla.REPARTIDORES -> {
-
-                                    PantallaRepartidores(
-                                        pedidos = pedidos
-                                    )
-                                }
+                                Text(
+                                    "Esperando información de las entregas..."
+                                )
                             }
                         }
                     }
                 }
-            }
-        }
-
-        // =====================================
-        // SNACKBAR DE CONFIRMACIÓN
-        // =====================================
-
-        confirmacionVisible?.let { confirmacion ->
-
-            Snackbar(
-
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .imePadding()
-                    .padding(16.dp)
-
-            ) {
-
-                Text(
-                    text = confirmacion
-                )
             }
         }
     }

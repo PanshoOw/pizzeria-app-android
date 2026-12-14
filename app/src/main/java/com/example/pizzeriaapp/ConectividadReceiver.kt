@@ -128,7 +128,7 @@ class ConectividadReceiver : BroadcastReceiver() {
             CANAL_CONECTIVIDAD
         )
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("PizzeriaApp — Wi-Fi conectado")
+            .setContentTitle("Pizzería Shiro — Wi-Fi conectado")
             .setContentText(
                 "Conexión detectada. Pedidos disponibles para exportación."
             )

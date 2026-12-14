@@ -1,5 +1,6 @@
 package com.example.pizzeriaapp.repository
 
+import com.example.pizzeriaapp.model.ConfirmacionRecepcion
 import com.example.pizzeriaapp.model.PedidoRegistrado
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -30,6 +31,11 @@ sealed interface ResultadoPedidosCliente {
 interface PortalClienteRepository {
 
     fun observarPedidos(): Flow<ResultadoPedidosCliente>
+
+    suspend fun confirmarRecepcion(
+        pedidoId: String,
+        respuesta: String
+    )
 }
 
 // =====================================
@@ -47,6 +53,12 @@ class PortalClienteRepositoryFirestore(
     private val firestore = FirebaseFirestore.getInstance()
 
     private val auth = FirebaseAuth.getInstance()
+
+    private val confirmacionRepository =
+        ConfirmacionRecepcionRepositoryFirestore(
+            uid = uid,
+            clienteId = clienteId
+        )
 
     // =====================================
     // OBSERVACIÓN DE PEDIDOS PROPIOS
@@ -116,8 +128,6 @@ class PortalClienteRepositoryFirestore(
 
                     val pedidos = resultado.documents.map { documento ->
 
-                        // Validación adicional de pertenencia.
-
                         require(
                             documento.getString("clienteId") == clienteId
                         ) {
@@ -159,8 +169,23 @@ class PortalClienteRepositoryFirestore(
                             estado = documento
                                 .getString("estado").orEmpty(),
 
+                            repartidorUid = documento
+                                .getString("repartidorUid").orEmpty(),
+
+                            repartidorNombre = documento
+                                .getString("repartidorNombre").orEmpty(),
+
                             creadoEnMillis = documento
                                 .getTimestamp("creadoEn")
+                                ?.toDate()
+                                ?.time ?: 0L,
+
+                            confirmacionRecepcion = documento
+                                .getString("confirmacionRecepcion")
+                                ?: ConfirmacionRecepcion.PENDIENTE,
+
+                            fechaConfirmacionRecepcionMillis = documento
+                                .getTimestamp("fechaConfirmacionRecepcion")
                                 ?.toDate()
                                 ?.time ?: 0L
                         )
@@ -180,11 +205,29 @@ class PortalClienteRepositoryFirestore(
                 }
             }
 
-        // Liberar el listener al finalizar la observación.
-
         awaitClose {
 
             listener.remove()
         }
+    }
+
+    // =====================================
+    // CONFIRMACIÓN DE RECEPCIÓN
+    // =====================================
+
+    override suspend fun confirmarRecepcion(
+
+        pedidoId: String,
+
+        respuesta: String
+
+    ) {
+
+        confirmacionRepository.confirmarRecepcion(
+
+            pedidoId = pedidoId,
+
+            respuesta = respuesta
+        )
     }
 }

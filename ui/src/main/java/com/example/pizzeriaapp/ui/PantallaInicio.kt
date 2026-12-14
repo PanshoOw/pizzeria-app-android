@@ -50,7 +50,7 @@ fun PantallaInicio(
                 id = R.drawable.logo_pizzeria
             ),
 
-            contentDescription = "Logotipo de PizzeriaApp",
+            contentDescription = "Logotipo de Pizzería Shiro",
 
             modifier = Modifier
                 .size(110.dp)
@@ -59,7 +59,8 @@ fun PantallaInicio(
 
         Text(
 
-            text = "PizzeriaApp",
+            text = "Pizzería Shiro",
+            color = MaterialTheme.colorScheme.secondary,
 
             style = MaterialTheme.typography.headlineLarge,
 

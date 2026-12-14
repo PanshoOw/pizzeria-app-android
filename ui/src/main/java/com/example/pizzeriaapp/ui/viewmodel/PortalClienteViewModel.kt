@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.pizzeriaapp.model.ConfirmacionRecepcion
 import com.example.pizzeriaapp.model.EstadoPedido
 import com.example.pizzeriaapp.model.PedidoRegistrado
 import com.example.pizzeriaapp.repository.PortalClienteRepository
@@ -31,7 +32,15 @@ data class EstadoPortalCliente(
 
     val mostrarHistorial: Boolean = false,
 
-    val error: String = ""
+    val error: String = "",
+
+    val confirmandoPedidoId: String? = null,
+
+    val confirmacionesRegistradas: Set<String> = emptySet(),
+
+    val mensajeConfirmacion: String = "",
+
+    val errorConfirmacion: String = ""
 
 ) {
 
@@ -71,6 +80,18 @@ data class EstadoPortalCliente(
 
             pedidosActivos
         }
+
+    // =====================================
+    // CONFIRMACIONES PENDIENTES
+    // =====================================
+
+    val confirmacionesPendientes: Int
+
+        get() = pedidos.count {
+
+            it.requiereConfirmacionRecepcion &&
+                    it.id !in confirmacionesRegistradas
+        }
 }
 
 // =====================================
@@ -89,6 +110,8 @@ class PortalClienteViewModel(
 
     private var observacion: Job? = null
 
+    private var confirmacion: Job? = null
+
     // =====================================
     // INICIAR OBSERVACIÓN
     // =====================================
@@ -97,9 +120,17 @@ class PortalClienteViewModel(
 
         observacion?.cancel()
 
-        estado = EstadoPortalCliente(
+        estado = estado.copy(
 
-            mostrarHistorial = estado.mostrarHistorial
+            pedidos = emptyList(),
+
+            datosListos = false,
+
+            cargando = true,
+
+            esperandoServidor = false,
+
+            error = ""
         )
 
         observacion = viewModelScope.launch {
@@ -150,11 +181,15 @@ class PortalClienteViewModel(
 
             } catch (e: Exception) {
 
-                estado = EstadoPortalCliente(
+                estado = estado.copy(
 
-                    mostrarHistorial = estado.mostrarHistorial,
+                    pedidos = emptyList(),
+
+                    datosListos = false,
 
                     cargando = false,
+
+                    esperandoServidor = false,
 
                     error = mensajeErrorPedido(e)
                 )
@@ -187,14 +222,172 @@ class PortalClienteViewModel(
     }
 
     // =====================================
-    // DETENER OBSERVACIÓN
+    // CONFIRMAR RECEPCIÓN DEL PEDIDO
+    // =====================================
+
+    fun confirmarRecepcion(
+
+        pedidoId: String,
+
+        respuesta: String
+
+    ) {
+
+        if (confirmacion?.isActive == true) {
+
+            return
+        }
+
+        if (!estado.datosListos) {
+
+            estado = estado.copy(
+
+                errorConfirmacion =
+                    "Espera la confirmación del servidor.",
+
+                mensajeConfirmacion = ""
+            )
+
+            return
+        }
+
+        if (!ConfirmacionRecepcion.esRespuestaValida(respuesta)) {
+
+            estado = estado.copy(
+
+                errorConfirmacion =
+                    "La respuesta seleccionada no es válida.",
+
+                mensajeConfirmacion = ""
+            )
+
+            return
+        }
+
+        val pedido = estado.pedidos.firstOrNull {
+
+            it.id == pedidoId
+        }
+
+        if (
+
+            pedido == null ||
+
+            !pedido.requiereConfirmacionRecepcion ||
+
+            pedidoId in estado.confirmacionesRegistradas
+
+        ) {
+
+            estado = estado.copy(
+
+                errorConfirmacion =
+                    "Este pedido no admite una nueva confirmación.",
+
+                mensajeConfirmacion = ""
+            )
+
+            return
+        }
+
+        estado = estado.copy(
+
+            confirmandoPedidoId = pedidoId,
+
+            mensajeConfirmacion = "",
+
+            errorConfirmacion = ""
+        )
+
+        confirmacion = viewModelScope.launch {
+
+            try {
+
+                repository.confirmarRecepcion(
+
+                    pedidoId = pedidoId,
+
+                    respuesta = respuesta
+                )
+
+                val mensaje = when (respuesta) {
+
+                    ConfirmacionRecepcion.CONFIRMADA ->
+
+                        "Recepción confirmada. ¡Gracias por tu compra!"
+
+                    ConfirmacionRecepcion.NO_RECIBIDA ->
+
+                        "Hemos registrado que no recibiste tu pedido."
+
+                    else ->
+
+                        "Respuesta registrada correctamente."
+                }
+
+                estado = estado.copy(
+
+                    confirmacionesRegistradas =
+                        estado.confirmacionesRegistradas + pedidoId,
+
+                    mensajeConfirmacion = mensaje,
+
+                    errorConfirmacion = ""
+                )
+
+            } catch (e: CancellationException) {
+
+                throw e
+
+            } catch (e: Exception) {
+
+                estado = estado.copy(
+
+                    mensajeConfirmacion = "",
+
+                    errorConfirmacion = mensajeErrorPedido(e)
+                )
+
+            } finally {
+
+                if (estado.confirmandoPedidoId == pedidoId) {
+
+                    estado = estado.copy(
+
+                        confirmandoPedidoId = null
+                    )
+                }
+            }
+        }
+    }
+
+    // =====================================
+    // LIMPIAR MENSAJES DE CONFIRMACIÓN
+    // =====================================
+
+    fun limpiarMensajesConfirmacion() {
+
+        estado = estado.copy(
+
+            mensajeConfirmacion = "",
+
+            errorConfirmacion = ""
+        )
+    }
+
+    // =====================================
+    // DETENER OBSERVACIONES
     // =====================================
 
     fun detener() {
 
         observacion?.cancel()
 
+        confirmacion?.cancel()
+
         observacion = null
+
+        confirmacion = null
 
         estado = EstadoPortalCliente()
     }
@@ -206,6 +399,8 @@ class PortalClienteViewModel(
     override fun onCleared() {
 
         observacion?.cancel()
+
+        confirmacion?.cancel()
 
         super.onCleared()
     }

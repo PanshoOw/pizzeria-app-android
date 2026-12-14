@@ -179,6 +179,185 @@ service cloud.firestore {
         }
 
         // =====================================
+        // CONFIRMACION DE RECEPCION
+        // =====================================
+
+        function respuestaRecepcionValida(respuesta) {
+
+            return respuesta == "Confirmada"
+                || respuesta == "No recibida";
+        }
+
+        function descripcionRecepcionValida(actividad) {
+
+            return (
+                actividad.estadoNuevo == "Confirmada"
+                && actividad.descripcion ==
+                    "El cliente confirmó la recepción del pedido."
+            )
+            || (
+                actividad.estadoNuevo == "No recibida"
+                && actividad.descripcion ==
+                    "El cliente informó que no recibió el pedido."
+            );
+        }
+
+        function datosActividadRecepcionValidos(
+            actividad,
+            pedidoId,
+            respuesta
+        ) {
+
+            return actividad.keys().hasAll([
+                    "accion",
+                    "entidad",
+                    "entidadId",
+                    "descripcion",
+                    "responsableUid",
+                    "estadoAnterior",
+                    "estadoNuevo",
+                    "fecha"
+                ])
+
+                && actividad.keys().hasOnly([
+                    "accion",
+                    "entidad",
+                    "entidadId",
+                    "descripcion",
+                    "responsableUid",
+                    "estadoAnterior",
+                    "estadoNuevo",
+                    "fecha"
+                ])
+
+                && actividad.accion == "CONFIRMAR_RECEPCION"
+
+                && actividad.entidad == "PEDIDO"
+
+                && actividad.entidadId == pedidoId
+
+                && actividad.responsableUid == request.auth.uid
+
+                && actividad.estadoAnterior == "Pendiente"
+
+                && actividad.estadoNuevo == respuesta
+
+                && actividad.fecha == request.time
+
+                && descripcionRecepcionValida(actividad);
+        }
+
+        function actividadRecepcionValida(pedidoId) {
+
+            let actividadId = "recepcion_" + pedidoId;
+
+            let actividad = getAfter(
+                /databases/$(database)/documents/actividades/$(actividadId)
+            ).data;
+
+            return !exists(
+                /databases/$(database)/documents/actividades/$(actividadId)
+            )
+
+                && datosActividadRecepcionValidos(
+                    actividad,
+                    pedidoId,
+                    request.resource.data.confirmacionRecepcion
+                );
+        }
+
+        function confirmarRecepcionCliente(pedidoId) {
+
+            return esPedidoPropio()
+
+                && resource.data.estado == "Entregado"
+
+                && resource.data.get(
+                    "confirmacionRecepcion",
+                    "Pendiente"
+                ) == "Pendiente"
+
+                && request.resource.data.diff(resource.data)
+                    .affectedKeys()
+                    .hasOnly([
+                        "confirmacionRecepcion",
+                        "fechaConfirmacionRecepcion"
+                    ])
+
+                && respuestaRecepcionValida(
+                    request.resource.data.confirmacionRecepcion
+                )
+
+                && request.resource.data.fechaConfirmacionRecepcion
+                    == request.time
+
+                && actividadRecepcionValida(pedidoId);
+        }
+
+        function registrarActividadCliente(actividadId) {
+
+            let actividad = request.resource.data;
+
+            let pedidoAnterior = get(
+                /databases/$(database)/documents/pedidos/$(actividad.entidadId)
+            ).data;
+
+            let pedidoNuevo = getAfter(
+                /databases/$(database)/documents/pedidos/$(actividad.entidadId)
+            ).data;
+
+            return actividadId ==
+                    ("recepcion_" + actividad.entidadId)
+
+                && clienteIdActual() is string
+
+                && clienteIdActual() != ""
+
+                && pedidoAnterior.clienteId == clienteIdActual()
+
+                && pedidoNuevo.clienteId == clienteIdActual()
+
+                && pedidoAnterior.estado == "Entregado"
+
+                && pedidoNuevo.estado == "Entregado"
+
+                && pedidoAnterior.get(
+                    "confirmacionRecepcion",
+                    "Pendiente"
+                ) == "Pendiente"
+
+                && pedidoNuevo.diff(pedidoAnterior)
+                    .affectedKeys()
+                    .hasOnly([
+                        "confirmacionRecepcion",
+                        "fechaConfirmacionRecepcion"
+                    ])
+
+                && respuestaRecepcionValida(
+                    pedidoNuevo.confirmacionRecepcion
+                )
+
+                && pedidoNuevo.fechaConfirmacionRecepcion
+                    == request.time
+
+                && datosActividadRecepcionValidos(
+                    actividad,
+                    actividad.entidadId,
+                    pedidoNuevo.confirmacionRecepcion
+                );
+        }
+
+        function conservaConfirmacionRecepcion() {
+
+            return !request.resource.data.diff(resource.data)
+                .affectedKeys()
+                .hasAny([
+                    "confirmacionRecepcion",
+                    "fechaConfirmacionRecepcion"
+                ]);
+        }
+
+        // =====================================
         // PERFILES DE USUARIOS
         // =====================================
 
@@ -202,7 +381,7 @@ service cloud.firestore {
         }
 
         // =====================================
-        // GESTIÓN DE CLIENTES
+        // GESTION DE CLIENTES
         // =====================================
 
         match /clientes/{clienteId} {
@@ -226,7 +405,7 @@ service cloud.firestore {
         }
 
         // =====================================
-        // GESTIÓN DE PEDIDOS
+        // GESTION DE PEDIDOS
         // =====================================
 
         match /pedidos/{pedidoId} {
@@ -236,12 +415,23 @@ service cloud.firestore {
                 || esPedidoAsignado()
                 || esPedidoPropio();
 
-            allow create, delete:
+            allow create:
+                if esAdministrador()
+                && !request.resource.data.keys().hasAny([
+                    "confirmacionRecepcion",
+                    "fechaConfirmacionRecepcion"
+                ]);
+
+            allow delete:
                 if esAdministrador();
 
             allow update:
-                if esAdministrador()
-                || cambioEstadoRepartidor(pedidoId);
+                if (
+                    esAdministrador()
+                    && conservaConfirmacionRecepcion()
+                )
+                || cambioEstadoRepartidor(pedidoId)
+                || confirmarRecepcionCliente(pedidoId);
         }
 
         // =====================================
@@ -258,13 +448,17 @@ service cloud.firestore {
                 || (
                     esRepartidor()
                     && registrarActividadRepartidor(actividadId)
+                )
+                || (
+                    esCliente()
+                    && registrarActividadCliente(actividadId)
                 );
 
             allow update, delete: if false;
         }
 
         // =====================================
-        // GESTIÓN DE INVENTARIO
+        // GESTION DE INVENTARIO
         // =====================================
 
         match /inventario/{productoId} {

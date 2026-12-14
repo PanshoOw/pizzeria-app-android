@@ -41,6 +41,8 @@ data class ActividadRegistrada(
 
             "CAMBIAR_ESTADO" -> "Cambio de estado"
 
+            "CONFIRMAR_RECEPCION" -> "Confirmación de recepción"
+
             "ASIGNAR_REPARTIDOR" -> "Asignación de repartidor"
 
             "REASIGNAR_REPARTIDOR" -> "Reasignación de repartidor"

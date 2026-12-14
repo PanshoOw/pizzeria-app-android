@@ -1,4 +1,4 @@
-# 🍕 PizzeriaApp
+# 🍕 Pizzería Shiro
 
 Aplicación móvil nativa para Android desarrollada con Kotlin, Jetpack Compose y Firebase, orientada a la digitalización de las operaciones de una pizzería.
 
@@ -15,7 +15,7 @@ Aplicación móvil nativa para Android desarrollada con Kotlin, Jetpack Compose 
 
 ## 1. Descripción del proyecto
 
-PizzeriaApp permite gestionar clientes, pedidos, inventario y entregas mediante una aplicación móvil con persistencia de datos en Cloud Firestore.
+Pizzería Shiro permite gestionar clientes, pedidos, inventario y entregas mediante una aplicación móvil con persistencia de datos en Cloud Firestore.
 
 El sistema incorpora autenticación, autorización basada en roles, seguimiento de pedidos en tiempo real, registro de actividades, promociones dinámicas y notificaciones automáticas.
 
@@ -472,3 +472,77 @@ Analista Programador — Duoc UC.
 
 Proyecto académico desarrollado para la Evaluación Final
 Transversal de Desarrollo App Móviles I.
+
+## 21. Confirmación de recepción
+
+El cliente puede confirmar si recibió correctamente su pedido
+una vez que la administración o el repartidor registra su entrega.
+
+### Respuestas disponibles
+
+| Respuesta | Descripción |
+|---|---|
+| Pendiente | El cliente todavía no registra una respuesta. |
+| Confirmada | El cliente confirma la recepción del pedido. |
+| No recibida | El cliente informa que no recibió el pedido. |
+
+La confirmación de recepción es independiente del estado
+logístico del pedido.
+
+### Seguridad e integridad
+
+- Solo el cliente propietario puede registrar su respuesta.
+- El pedido debe encontrarse en estado Entregado.
+- La respuesta solamente puede registrarse una vez.
+- El cliente no puede modificar el estado logístico.
+- La fecha de confirmación utiliza la hora del servidor.
+- La confirmación y su actividad se registran mediante una
+  transacción atómica de Firestore.
+- Las reglas de seguridad validan ambas operaciones.
+
+### Gestión administrativa
+
+El administrador puede visualizar las confirmaciones desde
+la gestión de pedidos y la gestión de entregas.
+
+Las respuestas se identifican visualmente mediante colores:
+
+- Verde: recepción confirmada.
+- Rojo: pedido no recibido.
+- Neutro: confirmación pendiente.
+
+El historial de actividades incorpora la acción
+CONFIRMAR_RECEPCION para mantener la trazabilidad.
+
+### Campos adicionales de Firestore
+
+| Campo | Tipo |
+|---|---|
+| confirmacionRecepcion | string |
+| fechaConfirmacionRecepcion | timestamp |
+
+Los pedidos anteriores son compatibles con esta funcionalidad.
+
+## 22. Identidad visual
+
+La aplicación adopta el nombre comercial Pizzería Shiro.
+
+Su identidad visual utiliza una paleta personalizada de
+Material 3 inspirada en la gastronomía italiana.
+
+| Color | Código hexadecimal |
+|---|---|
+| Rojo italiano | #B3262E |
+| Verde albahaca | #287044 |
+| Blanco cálido | #FFFCF8 |
+| Crema | #F6F1EB |
+| Gris carbón | #252925 |
+
+La aplicación conserva la compatibilidad con los modos claro
+y oscuro.
+
+Los colores dinámicos de Android se encuentran desactivados
+por defecto para preservar la identidad visual del producto.
+
+El nombre comercial no modifica el identificador técnico
+de la aplicación: com.example.pizzeriaapp.

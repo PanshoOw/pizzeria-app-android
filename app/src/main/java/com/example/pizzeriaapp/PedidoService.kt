@@ -187,7 +187,7 @@ class PedidoService : Service() {
             CANAL_SERVICIO
         )
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("PizzeriaApp")
+            .setContentTitle("Pizzería Shiro")
             .setContentText("Seguimiento de pedidos activo")
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
@@ -230,7 +230,7 @@ class PedidoService : Service() {
             CANAL_ENTREGAS
         )
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("PizzeriaApp — $estado")
+            .setContentTitle("Pizzería Shiro — $estado")
             .setContentText(mensaje)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)

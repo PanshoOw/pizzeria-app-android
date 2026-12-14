@@ -1,5 +1,6 @@
 package com.example.pizzeriaapp.repository
 
+import com.example.pizzeriaapp.model.ConfirmacionRecepcion
 import com.example.pizzeriaapp.model.EstadoPedido
 import com.example.pizzeriaapp.model.OpcionesPizza
 import com.example.pizzeriaapp.model.PedidoRegistrado
@@ -936,6 +937,15 @@ class PedidoRepositoryFirestore : PedidoRepository {
 
             creadoEnMillis = documento
                 .getTimestamp("creadoEn")
+                ?.toDate()
+                ?.time ?: 0L,
+
+            confirmacionRecepcion = documento
+                .getString("confirmacionRecepcion")
+                ?: ConfirmacionRecepcion.PENDIENTE,
+
+            fechaConfirmacionRecepcionMillis = documento
+                .getTimestamp("fechaConfirmacionRecepcion")
                 ?.toDate()
                 ?.time ?: 0L
         )

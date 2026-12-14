@@ -118,7 +118,7 @@ fun PantallaPortalRepartidor(
                         R.drawable.logo_pizzeria
                     ),
 
-                    contentDescription = "Logo de PizzeriaApp",
+                    contentDescription = "Logo de Pizzería Shiro",
 
                     modifier = Modifier
 
@@ -129,7 +129,8 @@ fun PantallaPortalRepartidor(
 
                 Text(
 
-                    text = "Portal del repartidor",
+                    text = "Pizzería Shiro\nPortal del repartidor",
+                    color = MaterialTheme.colorScheme.secondary,
 
                     style = MaterialTheme.typography.headlineSmall
                 )

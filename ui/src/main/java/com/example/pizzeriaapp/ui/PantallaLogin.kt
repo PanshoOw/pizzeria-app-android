@@ -75,7 +75,8 @@ fun PantallaLogin(
         )
 
         Text(
-            text = "PizzeriaApp",
+            text = "Pizzería Shiro",
+            color = MaterialTheme.colorScheme.secondary,
             style = MaterialTheme.typography.headlineLarge
         )
 

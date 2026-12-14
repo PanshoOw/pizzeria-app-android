@@ -617,7 +617,15 @@ private fun TarjetaActividad(
 
                 Text(
 
-                    text = "Estado: " +
+                    text = (if (actividad.accion == "CONFIRMAR_RECEPCION") {
+
+                        "Recepción: "
+
+                    } else {
+
+                        "Estado: "
+
+                    }) +
                             actividad.estadoAnterior.ifBlank { "Sin estado" } +
                             " → " +
                             actividad.estadoNuevo.ifBlank { "Sin estado" },

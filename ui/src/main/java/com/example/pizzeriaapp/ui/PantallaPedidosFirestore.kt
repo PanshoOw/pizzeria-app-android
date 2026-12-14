@@ -932,6 +932,8 @@ private fun TarjetaPedidoFirestore(
                 style = MaterialTheme.typography.titleMedium
             )
 
+            IndicadorConfirmacionRecepcion(pedido)
+
             if (siguienteEstado != null) {
 
                 Button(

@@ -540,6 +540,8 @@ private fun TarjetaEntregaAdministrativa(
                 style = MaterialTheme.typography.titleMedium
             )
 
+            IndicadorConfirmacionRecepcion(pedido)
+
             Text(
 
                 text = "Repartidor: " +

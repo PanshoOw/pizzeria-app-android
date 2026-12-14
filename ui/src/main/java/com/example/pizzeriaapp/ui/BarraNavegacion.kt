@@ -46,7 +46,7 @@ fun BarraNavegacion(
         title = {
             Text(
                 text = if (pantallaActual == Pantalla.INICIO) {
-                    "PizzeriaApp"
+                    "Pizzería Shiro"
                 } else {
                     pantallaActual.titulo
                 }
@@ -54,9 +54,10 @@ fun BarraNavegacion(
         },
 
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            containerColor = MaterialTheme.colorScheme.secondary,
+            titleContentColor = MaterialTheme.colorScheme.onSecondary,
+            actionIconContentColor = MaterialTheme.colorScheme.onSecondary,
+            navigationIconContentColor = MaterialTheme.colorScheme.onSecondary
         ),
 
         windowInsets = WindowInsets(0, 0, 0, 0),

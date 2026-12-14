@@ -32,8 +32,21 @@ data class PedidoRegistrado(
 
     val repartidorNombre: String = "",
 
-    val creadoEnMillis: Long = 0L
-)
+    val creadoEnMillis: Long = 0L,
+
+    val confirmacionRecepcion: String =
+        ConfirmacionRecepcion.PENDIENTE,
+
+    val fechaConfirmacionRecepcionMillis: Long = 0L
+
+) {
+
+    val requiereConfirmacionRecepcion: Boolean
+
+        get() = estado == EstadoPedido.ENTREGADO &&
+                confirmacionRecepcion ==
+                ConfirmacionRecepcion.PENDIENTE
+}
 
 // =====================================
 // ESTADOS DE LOS PEDIDOS
@@ -63,5 +76,24 @@ object EstadoPedido {
 
             else -> null
         }
+    }
+}
+
+// =====================================
+// CONFIRMACION DE RECEPCION
+// =====================================
+
+object ConfirmacionRecepcion {
+
+    const val PENDIENTE = "Pendiente"
+
+    const val CONFIRMADA = "Confirmada"
+
+    const val NO_RECIBIDA = "No recibida"
+
+    fun esRespuestaValida(respuesta: String): Boolean {
+
+        return respuesta == CONFIRMADA ||
+                respuesta == NO_RECIBIDA
     }
 }
